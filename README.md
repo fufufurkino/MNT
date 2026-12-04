@@ -60,7 +60,7 @@ MNT は、日本語の文章の文体を比べ、同じ書き手によるもの�
 | 1000〜2999字 | 0.899 | 81.8% |
 | 3000字以上 | 0.942 | 86.5% |
 
-手順と全結果は [docs/calibration.md](docs/calibration.md) にあります。特徴の基準値は、ABEJA CC-JA から選んだ現代文で求めました([docs/modern-corpus.md](docs/modern-corpus.md))。
+手順と全結果は [docs/calibration.md](docs/calibration.md) にあります。校正は、特定の書き手と関係のない公開データだけで行いました。リポジトリにある測定結果から式を作り直すと、公開している校正と同じものになり、元データからやり直す手順も同じ文書に記載しています。特徴の基準値は、ABEJA CC-JA から選んだ現代文で求めました([docs/modern-corpus.md](docs/modern-corpus.md))。
 
 ## 分析できないこと
 
