@@ -1,0 +1,22 @@
+{
+  "name": "mnt",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "verify": "node tests/verify.js",
+    "verify:frozen": "node tests/frozen.js",
+    "verify:fetch": "node tests/fetch.mjs",
+    "verify:version": "node tests/version.js",
+    "archive": "node scripts/archive.js",
+    "pages": "python3 scripts/build_pages.py"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  },
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

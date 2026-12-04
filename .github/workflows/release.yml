@@ -1,0 +1,92 @@
+# 版のタグと GitHub Releases を作る。
+# main に push されたとき、package.json の版のタグがまだなければ、その版の番号を書き込んだコミット
+# (package.json の version がその値になった最初のコミット)でテストを通したうえで、そのコミットに
+# タグ v<版> を付け、CHANGELOG.md のその版の項目を本文にして Releases を作る。
+# タグがすでにあれば何もしない。過去のコミットに付けるときは、手動実行で版とコミットを指定する。
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版(例: 1.0.0)。空なら、指定したコミットの package.json の版"
+        required: false
+      ref:
+        description: "タグを付けるコミット(SHA)。空なら main の最新"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: 版とコミットを決める
+        id: v
+        run: |
+          VER="${{ inputs.version }}"
+          if [ -z "$VER" ]; then VER=$(node -p "require('./package.json').version"); fi
+          SHA=$(git rev-parse HEAD)
+          if [ -z "${{ inputs.ref }}" ]; then
+            # 版の番号を書き込んだコミットにタグを付ける(後から文書だけを直したコミットには付けない)
+            FIRST=$(git log --reverse --format=%H -G"\"version\": \"$VER\"" -- package.json | head -1)
+            if [ -n "$FIRST" ]; then SHA=$FIRST; git checkout -q "$SHA"; fi
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "v$VER → $SHA"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$VER はすでにあります。何もしません。"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: テスト
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          npm ci
+          npm run verify:version
+          npm run verify
+          npm run verify:frozen
+          npm run verify:fetch
+
+      - name: 本文を CHANGELOG.md から取り出す
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          git fetch origin main --depth=1
+          git show origin/main:CHANGELOG.md > /tmp/CHANGELOG.md
+          awk -v v="${{ steps.v.outputs.version }}" '
+            $0 ~ "^## " { if (on) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) { on = 1; next } }
+            on { print }
+          ' /tmp/CHANGELOG.md > /tmp/notes.md
+          if [ ! -s /tmp/notes.md ]; then echo "CHANGELOG.md に ${{ steps.v.outputs.version }} の項目がありません"; exit 1; fi
+          cat /tmp/notes.md
+
+      - name: タグと Releases を作る
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" \
+            --target "${{ steps.v.outputs.sha }}" \
+            --title "v${{ steps.v.outputs.version }}" \
+            --notes-file /tmp/notes.md
