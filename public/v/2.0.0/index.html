@@ -86,7 +86,8 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
 <dialog id="human"><div class="vh"><h2>確認</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div><div class="hbox" style="margin-top:.6rem;min-height:70px"></div></dialog>
 <dialog id="sites"><div class="vh"><h2>対応サイト</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div>
  <table class="small"><tr><th>種類</th><th>サイト</th><th>URL</th></tr>
- <tr><td>ブログ</td><td>note・Ameba・はてなブログ・はてな匿名ダイアリー・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・Zenn・Qiita・WordPress</td><td>記事</td></tr>
+ <tr><td rowspan="2">ブログ</td><td>note・Ameba・はてなブログ・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・WordPress</td><td>記事・プロフィール(最新20件を自動読み込み)</td></tr>
+ <tr><td>はてな匿名ダイアリー・Zenn・Qiita</td><td>記事</td></tr>
  <tr><td rowspan="2">SNS</td><td>Bluesky・Mastodon・Misskey</td><td>投稿・プロフィール(最新100件を自動読み込み)</td></tr>
  <tr><td>X・Threads</td><td>投稿</td></tr>
  <tr><td>Wiki・百科事典</td><td>ニコニコ大百科・ピクシブ百科事典・MediaWiki・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki・GROWI</td><td>ページ</td></tr>
@@ -271,9 +272,11 @@ function humanCheck(key){if(!key)return Promise.resolve(false);
   turnstile.render(box,{sitekey:key,callback:async t=>{try{const r=await fetch('/api/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:t})});end(r.ok)}catch(e){end(false)}},'error-callback':()=>end(false)})}),()=>false)}
 async function apiFetch(u){const q=()=>fetch('/api/fetch?url='+encodeURIComponent(u));let r=await q();
  if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.human&&await humanCheck(j.sitekey))r=await q()}return r}
-async function addUrls(o,urls,st){const bad=[];let n=0;
+async function addUrls(o,urls,st){urls=[...urls];const bad=[];let n=0;
  for(let i=0;i<urls.length;i++){st.textContent='取得中… '+(i+1)+'/'+urls.length;
-  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts||j.text)){bad.push({u:urls[i],e:j.error||'失敗'});continue}
+  try{const r=await apiFetch(urls[i]),j=await r.json();
+   if(r.ok&&Array.isArray(j.links)){const add=j.links.filter(l=>!urls.includes(l));urls.splice(i+1,0,...add);continue}
+   if(!r.ok||!(j.html||j.posts||j.text)){bad.push({u:urls[i],e:j.error||'失敗'});continue}
    if(j.posts){bundle(j.posts).forEach((t,k)=>{if(addItem(o,{name:(j.title||'投稿')+' '+(k+1),text:t,fmt:'plain',url:urls[i],part:k+1}))n++});continue}
    if(j.text!=null?addItem(o,{name:j.title,text:j.text,fmt:j.fmt||'plain',url:urls[i]}):addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push({u:urls[i],e:'本文なし'})}catch(e){bad.push({u:urls[i],e:'通信失敗'})}}
  chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.map(b=>b.u+'('+b.e+')').join('\n'));return bad.map(b=>b.u)}
@@ -357,7 +360,8 @@ function menuItems(){const out=!$('#outS').hidden,L=LAST,a=[];
   a.push({t:'ユーザー辞書',f:()=>go($('#ud'))},{t:'分析',f:()=>go($('#run').parentNode)},{t:'結果の読み込み',f:()=>$('#zipin').click()},{t:'履歴',f:hShow})}
  else if(L){const ks=[...document.querySelectorAll('#res details.grp')].map(d=>+d.dataset.k);a.push({t:'群',kids:ks.map(k=>({t:gname(L.GL[k]),f:()=>go(document.querySelector(`#res details.grp[data-k="${k}"]`))}))});
   [['s-mat',UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ'],['s-sc','散布図'],['s-dn','樹形図'],['s-wc','ワードクラウド'],['s-cn','共起ネットワーク']].forEach(([id,t])=>{const el=document.getElementById(id);if(el)a.push({t,f:()=>go(el)})})}
- return a}
+  a.push({t:'リセット',f:resetAll});return a}
+function resetAll(){if(!confirm('入力と結果をすべて消しますか?'))return;GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value='';$('#amemo').value='';newGroup();marks();dirty();showIn();window.scrollTo({top:0})}
 function menuShow(it){const m=$('#fmenu');m.innerHTML=it.map((x,i)=>`<a data-m="${i}">${ESC(x.t)}${x.kids?' ›':''}</a>`).join('');
  m.onclick=ev=>{ev.stopPropagation();const a=ev.target.closest('a[data-m]');if(!a)return;const x=it[+a.dataset.m];if(x.kids){menuShow(x.kids);return}m.hidden=true;x.f()};m.hidden=false}
 $('#fmb').onclick=e=>{e.stopPropagation();const m=$('#fmenu');if(!m.hidden){m.hidden=true;return}menuShow(menuItems())};
@@ -578,24 +582,24 @@ function resHtml(L){
   const st=!isB&&r.stance?`<h3>話題・立場</h3><div class="arow"><span class="t" style="grid-column:1/3">話題の類似</span><div class="ab"><i style="width:${Math.max(0,Math.min(100,r.stance.sim*100))}%"></i></div><b>${r.stance.sim.toFixed(2)}</b></div><div class="arow"><span class="t" style="grid-column:1/3">立場・評価の近さ</span><div class="ab"><i style="width:${Math.max(0,Math.min(100,r.stance.Tc))}%"></i></div><b>${r.stance.Tc.toFixed(0)}</b></div>`:'';
   const rl=isB?null:relOf(L,L.bi,k),lab=isB?(cal?'群のまとまり':''):(cal?'同一筆者の確率':'基準との近さ'),num=isB&&!cal?'':`<div class="num">${pcs(v)}</div><div class="nl dim small">${lab}${rl!=null?`<br><span class="rel">信頼度 ${pcs(rl*100)}</span>`:''}</div>`;
   return `<details class="grp${isB?' gb':''}" data-k="${k}"><summary><div class="gh"><b>${ESC(gname(g))}</b><span class="dim">${items.length}本 ・ 平均${len}字</span>${g.memo?`<span class="gmemo dim">${ESC(g.memo)}</span>`:''}</div><div>${num}</div></summary>
-  <div class="ev">${cohH}${per?`<h3>${perH}</h3>${per}`:''}<h3>特徴</h3>${featHtml(r.feat)}${st}<p>${isB?'':`<button type="button" class="sm" data-b="${k}">基準にする</button> `}<button type="button" class="sm" data-g="${k}">この群の結果を保存</button></p></div></details>`}).join('')}
+  <div class="ev">${cohH}${per?`<h3>${perH}</h3>${per}`:''}<h3>特徴</h3>${featHtml(r.feat)}${st}<p><button type="button" class="sm" data-g="${k}">この群の結果を保存</button></p></div></details>`}).join('')}
 function matHtml(L){if(L.GL.length<2)return '';const cal=UNIT==='cal';
  return '<div style="overflow-x:auto"><table class="mat"><tr><th></th>'+L.GL.map(g=>`<th title="${ESC(gname(g))}">${ESC(g.mark)}</th>`).join('')+'</tr>'+L.GL.map((g,a)=>`<tr><th title="${ESC(gname(g))}">${ESC(g.mark)}</th>`+L.GL.map((_,b)=>{
   let v;if(cal)v=L.PM[a][b]==null?null:L.PM[a][b]*100;else{const m=a===b?null:L.NM[a][b];v=m?m.v:null}
   const rl=a===b?null:relOf(L,a,b);return v==null?'<td>—</td>':`<td class="${v>=(cal?80:50)?'g':v<(cal?20:10)?'rd':''}"${rl!=null?` title="信頼度 ${(rl*100).toFixed(0)}%"`:''}>${v.toFixed(0)}%</td>`}).join('')+'</tr>').join('')+'</table></div>'}
 function redraw(){const L=LAST,open=[...document.querySelectorAll('#res details.grp[open]')].map(x=>x.dataset.k);$('#res').innerHTML=(UNIT==='ref'&&L.grp[L.bi].length<3?'<p class="warn">基準群で比べるには、基準の群に3本以上の文章が必要です</p>':'')+resHtml(L);open.forEach(k=>{const d=document.querySelector(`#res details.grp[data-k="${k}"]`);if(d)d.open=true});
  const m=matHtml(L);$('#mat').innerHTML=m?RS(UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ',m,'s-mat'):''}
-$('#sumTxt').addEventListener('change',e=>{if(!LAST)return;if(e.target.name==='unit')UNIT=e.target.value;else if(e.target.name==='sort')SORT=e.target.value;else return;redraw()});
+$('#sumTxt').addEventListener('change',e=>{if(!LAST)return;if(e.target.name==='bg'){const g=LAST.GL[+e.target.value].src;if(GS.includes(g)){setBase(g);run()}return}if(e.target.name==='unit')UNIT=e.target.value;else if(e.target.name==='sort')SORT=e.target.value;else return;redraw()});
 function render(){const L=LAST;let W='';{const m=$('#amemoOut');m.textContent=L.memo;m.hidden=!L.memo}
  if(!Stylo.hasTokenizer())W+='<p class="warn">辞書が未読み込みです。品詞・語彙・拍の観点が入っていません。読み込み後に、もう一度分析してください。</p>';
  $('#warn').innerHTML=W;
- $('#sumTxt').innerHTML=`<span class="small">基準: <label><input type="radio" name="unit" value="cal"${UNIT==='cal'?' checked':''}> 校正データ</label> <label><input type="radio" name="unit" value="ref"${UNIT==='ref'?' checked':''}> 基準群</label></span><br><span class="small">並び: <label><input type="radio" name="sort" value="score"${SORT==='score'?' checked':''}> 点数順</label> <label><input type="radio" name="sort" value="name"${SORT==='name'?' checked':''}> 名前順</label></span>`;
+ $('#sumTxt').innerHTML=`<span class="small">基準: <label><input type="radio" name="unit" value="cal"${UNIT==='cal'?' checked':''}> 校正データ</label> <label><input type="radio" name="unit" value="ref"${UNIT==='ref'?' checked':''}> 基準群</label></span><br><span class="small">並び: <label><input type="radio" name="sort" value="score"${SORT==='score'?' checked':''}> 点数順</label> <label><input type="radio" name="sort" value="name"${SORT==='name'?' checked':''}> 名前順</label></span><br><span class="small">基準の群: <select name="bg">${L.GL.map((g,k)=>`<option value="${k}"${k===L.bi?' selected':''}>${ESC(g.name)}</option>`).join('')}</select></span>`;
  redraw();
  {const sc=scatter(L),dn=dendro(L);$('#map').innerHTML=(sc?RS('散布図',sc,'s-sc'):'')+(dn?RS('樹形図',dn,'s-dn'):'')+RS('ワードクラウド',wcHtml(L),'s-wc')+RS('共起ネットワーク',cnHtml(L),'s-cn')}scDraw();artSel(L,'wc');artSel(L,'cn');wcDraw();cnDraw();
  showOut()}
 const short=(g,x)=>x.name.replace(g.mark+'・','');
 const full2=x=>x.disp+' '+x.name.replace(/^[^・]*・/,'');
-$('#res').addEventListener('click',e=>{const L=LAST;if(!L)return;const nb=e.target.closest('button[data-b]');if(nb){const g=L.GL[+nb.dataset.b].src;if(GS.includes(g)){setBase(g);run()}return}const b=e.target.closest('button[data-g]');
+$('#res').addEventListener('click',e=>{const L=LAST;if(!L)return;const b=e.target.closest('button[data-g]');
  try{if(b){const g=L.GL[+b.dataset.g];writeFrozen(g.raw&&!/^群\d+$/.test(g.raw)?g.raw:g.mark,'group',g.items.map(x=>recOf(x,short(g,x))),g.memo)}}catch(err){alert(err.message)}});
 $('#reopen').onclick=()=>{if(history.state&&history.state.mnt==='out')history.back();else showIn()};
 

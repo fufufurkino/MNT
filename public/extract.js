@@ -19,7 +19,7 @@
     { host: /^(www\.)?estar\.jp$/, body: [".content[lang='ja']"], title: ["h1"] },
     { host: /^(www\.)?novelup\.plus$/, body: [".content"], title: [".episode_title h1"] },
     { host: /^news\.yahoo\.co\.jp$/, body: [".article_body", "[data-ual-view-type='detail']"], title: [], tstrip: /\s*[-|]\s*Yahoo!ニュース$/ },
-    { host: /^dic\.nicovideo\.jp$/, body: ["#article", ".article"], title: ["h1"] },
+    { host: /^dic\.nicovideo\.jp$/, body: ["#article", ".article"], title: ["h1"], tstrip: /\s*(単語|動画|商品|生放送|ユーザー|コミュニティ|チャンネル|イベント)$/ },
     { host: /^dic\.pixiv\.net$/, body: ["#article-body", "article"], title: ["h1"] },
     { host: /(^|\.)atwiki\.jp$/, body: ["#wikibody"], title: [], wiki: 1 },
     { host: /^seesaawiki\.jp$/, body: ["#page-body .user-area", ".user-area"], title: ["div.title"], wiki: 1 },

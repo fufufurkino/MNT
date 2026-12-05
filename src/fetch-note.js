@@ -1,6 +1,7 @@
 // /api/fetch?url=... : 公開されている文章を中継する。
 // 対応: note / Ameba ブログ / はてなブログ / Zenn / Qiita / WordPress(wordpress.com と、自分で立てたWordPress)の記事、
 // X・Threads の投稿、Bluesky・Mastodon・Misskey の投稿とプロフィール(プロフィールは本人の最新の投稿。返信・再投稿を除く)。
+// ブログのプロフィール・トップ(note・Ameba・RSS/Atom のあるブログ)は、最新の記事の URL の一覧を返す。
 // それ以外の公開サイトはページの HTML を返し、本文の切り出しはブラウザ側(extract.js)が行う。
 // 保存・ログ記録はしない。取得できるのは、上のサイトの文章だけ(SSRF対策のため、ホスト名と転送先を毎回確かめる)。
 const MAX = 3 * 1024 * 1024;
@@ -272,7 +273,65 @@ async function fedi(u) {
   return wordpress(u);
 }
 
-const route = (u, kind) => {
+// ---- ブログの記事一覧: プロフィールやトップの URL には、最新の記事の URL だけを返す(本文はブラウザが1本ずつ取る) ----
+const MAXL = 20;
+const NOTE_RES = /^(n|m|hashtag|search|notifications|settings|login|signup|info|sitesettings|topic|topics|contests|premium|pro|api|membership|magazines?|interests|recommend|explore|categories|terms|privacy)$/i;
+const href = (t) => ((t.match(/href=["']([^"']+)["']/i) || [])[1] || "").replace(/&amp;/g, "&");
+function listOf(u, kind) {
+  const s = u.pathname.split("/").filter(Boolean);
+  if (kind === "note" && u.hostname === "note.com" && s.length === 1 && /^[\w-]+$/.test(s[0]) && !NOTE_RES.test(s[0])) return () => noteList(u, s[0]);
+  if (kind === "ameba" && /^[\w-]+$/.test(s[0] || "") && (s.length === 1 || (s.length === 2 && /^entrylist(-\d+)?\.html$/.test(s[1])))) return () => amebaList(u, s[0]);
+  if ((kind === "wp" || kind === "hatena") && !u.search && (!s.length || (u.hostname === "plaza.rakuten.co.jp" && s.length === 1))) return () => feedList(u);
+  return null;
+}
+// note: 作者の記事の一覧(API)
+async function noteList(u, id) {
+  const links = []; let title = "";
+  for (let p = 1; p <= 5 && links.length < MAXL; p++) {
+    const d = (await getJson(`https://note.com/api/v2/creators/${id}/contents?kind=note&page=${p}`) || {}).data;
+    if (!d || !Array.isArray(d.contents) || !d.contents.length) break;
+    for (const c of d.contents) { if (c && /^n\w+$/.test(c.key || "")) links.push(`https://note.com/${id}/n/${c.key}`); if (!title && c && c.user) title = c.user.nickname || ""; }
+    if (d.isLastPage) break;
+  }
+  if (!links.length) throw new Fail("記事が見つかりません", 422);
+  return { url: u.href, title: title || id, links: [...new Set(links)].slice(0, MAXL) };
+}
+// Ameba: 記事一覧のページ(entrylist.html、entrylist-2.html)
+async function amebaList(u, id) {
+  const links = [], re = new RegExp(`(?:https://ameblo\\.jp)?/${id.replace(/-/g, "\\-")}/entry-(\\d+)\\.html`, "g");
+  for (let p = 1; p <= 2 && links.length < MAXL; p++) {
+    const { res } = await get(`https://ameblo.jp/${id}/entrylist${p > 1 ? "-" + p : ""}.html`, "text/html");
+    if (!res.ok) break;
+    const h = await text(res), n0 = links.length; let m;
+    while ((m = re.exec(h))) { const l = `https://ameblo.jp/${id}/entry-${m[1]}.html`; if (!links.includes(l)) links.push(l); }
+    if (links.length === n0) break;
+  }
+  if (!links.length) throw new Fail("記事が見つかりません", 422);
+  return { url: u.href, title: id, links: links.slice(0, MAXL) };
+}
+// そのほかのブログ: トップのページが示す RSS・Atom の記事。フィードがなければ null(ふつうのページとして扱う)
+async function feedList(u) {
+  const { res, url } = await get(u.href, "text/html");
+  if (!res.ok || !/text\/html/i.test(res.headers.get("content-type") || "")) return null;
+  const tag = ((await text(res)).match(/<link\b[^>]*>/gi) || []).find((t) => /rel=["']?alternate/i.test(t) && /type=["']?application\/(rss|atom)\+xml/i.test(t));
+  let feed; try { feed = new URL(href(tag || ""), url); } catch { return null; }
+  if (!tag || !kindOf(feed)) return null;
+  const r = await get(feed.href, "application/rss+xml, application/atom+xml, application/xml, text/xml");
+  if (!r.res.ok) return null;
+  const x = await text(r.res), links = [];
+  for (const it of x.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || []) {
+    let l = (it.match(/<link>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)/i) || [])[1];
+    if (!l) { const a = (it.match(/<link\b[^>]*>/gi) || []).find((t) => !/rel=/i.test(t) || /rel=["']alternate["']/i.test(t)); l = a && href(a); }
+    try { const v = new URL(String(l || "").replace(/&amp;/g, "&"), r.url); if (v.hostname === url.hostname && v.pathname !== "/" && kindOf(v)) links.push(v.href); } catch {}
+  }
+  if (!links.length) return null;
+  const title = unhtml(((x.match(/<title\b[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i) || [])[1] || "").trim());
+  return { url: url.href, title, links: [...new Set(links)].slice(0, MAXL) };
+}
+
+const route = async (u, kind) => {
+  const L = listOf(u, kind);
+  if (L) { const r = await L(); if (r) return r; }
   const H = { zenn, qiita, wp: wordpress, x: xpost, threads, bsky, fedi, pixiv, gnews, yahoo, msn, canon, review };
   return H[kind] ? H[kind](u) : page(u, false);
 };

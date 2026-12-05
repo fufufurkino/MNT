@@ -27,6 +27,7 @@ URL からの取得は、サーバーがページを取得し、ブラウザが�
 | 種類 | サイト | 方式 |
 |---|---|---|
 | ブログ | note・Ameba・はてなブログ・はてな匿名ダイアリー・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・Zenn・Qiita・WordPress | ページの HTML から本文の要素を切り出す。Zenn・Qiita・WordPress は API も使う |
+| | note・Ameba・RSS のあるブログのプロフィール・トップ | 最新20件の記事を1本ずつ取得 |
 | SNS | X・Threads | 投稿の埋め込み用データ(oEmbed など)から取得 |
 | | Bluesky・Mastodon・Misskey | API から取得。プロフィールの URL は最新100件を約300字ずつ束ねる |
 | Wiki・百科事典 | ニコニコ大百科・ピクシブ百科事典・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki | ページの HTML から本文の要素を切り出す |

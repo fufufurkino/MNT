@@ -58,6 +58,19 @@ mock([[/rss\/articles\/CBMiAB/, `<c-wiz><div jscontroller="x" data-n-a-sg="SIG" 
 r = await call("https://news.google.com/rss/articles/CBMiAB?oc=5"); eq("Google ニュース", r.s, 200); eq("Google ニュース 元のURL", r.j.url, "https://www.example.jp/news/1"); eq("Google ニュース 送信", LOG.some((x) => /batchexecute/.test(x)), true);
 mock([[/pickup\/1/, `<html><body><a href="https://news.yahoo.co.jp/articles/abc123">記事</a></body></html>`], [/articles\/abc123/, `<html><body><article>${P}</article></body></html>`]]);
 r = await call("https://news.yahoo.co.jp/pickup/1"); eq("Yahoo ピックアップ", r.s, 200); eq("Yahoo 記事へ", r.j.url, "https://news.yahoo.co.jp/articles/abc123");
+// ブログのプロフィール・トップ: 記事の URL の一覧を返す
+mock([[/api\/v2\/creators\/u\/contents\?kind=note&page=1/, { data: { contents: [{ key: "n1a", user: { nickname: "名" } }, { key: "n2b" }], isLastPage: true } }, "application/json"]]);
+r = await call("https://note.com/u"); eq("note 一覧", JSON.stringify(r.j.links), JSON.stringify(["https://note.com/u/n/n1a", "https://note.com/u/n/n2b"])); eq("note 一覧の名前", r.j.title, "名");
+mock([[/note\.com\/hashtag/, `<html><article>${P}</article></html>`]]); r = await call("https://note.com/hashtag"); eq("note 予約語は一覧にしない", r.j.links, undefined);
+mock([[/entrylist\.html/, `<a href="https://ameblo.jp/u/entry-2.html"></a><a href="/u/entry-1.html"></a><a href="/v/entry-9.html"></a>`], [/entrylist-2/, ""]]);
+r = await call("https://ameblo.jp/u/"); eq("Ameba 一覧", JSON.stringify(r.j.links), JSON.stringify(["https://ameblo.jp/u/entry-2.html", "https://ameblo.jp/u/entry-1.html"]));
+mock([[/b\.example\.jp\/feed/, `<rss><channel><title>ブログ</title><item><link>https://b.example.jp/p/1</link></item><item><link><![CDATA[https://b.example.jp/p/2]]></link></item><item><link>https://evil.example.jp/x</link></item></channel></rss>`, "application/rss+xml"], [/b\.example\.jp\/$/, `<html><head><link rel="alternate" type="application/rss+xml" href="/feed"></head><body></body></html>`]]);
+r = await call("https://b.example.jp/"); eq("RSS 一覧", JSON.stringify(r.j.links), JSON.stringify(["https://b.example.jp/p/1", "https://b.example.jp/p/2"])); eq("RSS 名前", r.j.title, "ブログ");
+mock([[/u\.hatenablog\.com\/feed/, `<feed><title>はてな</title><entry><link rel="alternate" type="text/html" href="https://u.hatenablog.com/entry/1"/></entry></feed>`, "application/atom+xml"], [/u\.hatenablog\.com\/$/, `<html><head><link rel="alternate" type="application/atom+xml" title="Atom" href="https://u.hatenablog.com/feed"/></head></html>`]]);
+r = await call("https://u.hatenablog.com/"); eq("Atom 一覧", JSON.stringify(r.j.links), JSON.stringify(["https://u.hatenablog.com/entry/1"]));
+mock([[/wp-json/, "x", "text/plain", 404], [/c\.example\.jp/, `<html><body><article>${P}</article></body></html>`]]);
+r = await call("https://c.example.jp/"); eq("フィードのないトップはページ", r.s === 200 && !!r.j.html, true);
+
 // Yahoo!ニュースのユーザーのコメント、MSN、SmartNews の中継
 { const st = JSON.stringify({ userCommentList: [{ commentId: "c1", text: "一つ目のコメントです。", reply: { list: [{ commentId: "r1", text: "返信は含めない" }] } }, { commentId: "c2", text: "二つ目のコメントです。" }] });
   mock([[/news\.yahoo\.co\.jp\/users\/PP1/, `<html><script>window.__PRELOADED_STATE__ = ${st}</script></html>`]]);
