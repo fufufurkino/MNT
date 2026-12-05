@@ -152,11 +152,13 @@ for n in 1 2 3 5 6 7 8 10 11 13 14 15 16 18; do
 done
 python3 tests/blog/select.py <番号 0・4・9・12・17 の先頭200MBのフォルダ> .cache/blog/raw
 python3 tests/blog/topic.py
+for s in dev test; do for i in 0 1 2 3; do node tests/aozora/run_lr.js $s $i 4 > tests/aozora/lr_${{s}}_$i.jsonl; done; done
+node tests/aozora/fit_lr.js > tests/aozora/lr_summary.json
 for s in dev test; do for i in 0 1; do PER=16 node tests/blog/run_lr.js $s $i 2 > tests/blog/lr_${{s}}_$i.jsonl; done; done
 node tests/blog/fit_lr.js > tests/blog/lr_summary.json
 for s in dev test; do for i in 0 1 2 3; do OFFB=1000 MAXB=1500 LENS=50,100,150,200,300 PER=32 node tests/blog/run_lr.js $s $i 4 > tests/blog/lrs_${{s}}_$i.jsonl; done; done
 node tests/blog/fit_short.js > tests/blog/lrs_summary.json
-python3 tests/blog/build_calib.py 2026-12-05
+python3 tests/blog/build_calib.py 2026-12-06
 python3 tests/blog/build_doc.py
 ```
 """

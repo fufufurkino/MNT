@@ -23,3 +23,4 @@ const dev=load('dev'),test=load('test'),w=fit(dev),all=fit([...dev,...test]);
 const subsets={'測った条件すべて':r=>true,'基準・群とも1200字以上':r=>r.LR>=1200&&r.LG>=1200,'どちらかが600字以下':r=>r.LR<=600||r.LG<=600,'基準5本以上・群3本以上・3000字以上':r=>r.nr>=5&&r.ng>=3&&r.LR>=3000&&r.LG>=3000,'群が1本':r=>r.ng===1};
 const ev=Object.fromEntries(Object.entries(subsets).map(([k,f])=>{const R=test.filter(f);return[k,{件数:R.length,AUC:+auc(R,r=>llr(w,r)).toFixed(3),Cllr:+cllr(R,w).toFixed(3),総合点だけのAUC:+auc(R,r=>r.abs).toFixed(3)}]}));
 console.log(JSON.stringify({n:{dev:dev.length,test:test.length},cap:CAP,features:['定数','(総合点-75)/10','基準の字数','群の字数','基準の本数','群の本数','字数の差','総合点×基準の字数','総合点×群の字数','総合点×基準の本数','総合点×群の本数','総合点×字数の差','総合点の2乗'],w_dev:w,w_all:all,検証用:ev,当たり方:bins(test,w),開発用Cllr:+cllr(dev,w).toFixed(3)},null,1));
+fs.writeFileSync(path.join(__dirname,'../blog/aozora_w.json'),JSON.stringify(all.map(v=>+v.toFixed(6))));   // tests/blog/fit_lr.js で比べるために使う
