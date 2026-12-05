@@ -39,5 +39,24 @@ def build():
         print("public/" + out)
 
 
+GH = "https://github.com/fufufurkino/MNT/blob/main/docs/"
+
+
+def guide():
+    # 結果に添える説明: docs/guide.md に、分析項目の第4節〜9.5節を付録 A として続ける
+    a = open(os.path.join(ROOT, "docs", "analysis.md"), encoding="utf-8").read()
+    a = a[a.index("\n## 4. "):a.index("\n### 9.7 ")].strip()
+    inner = lambda n: 4 <= int(n) <= 9
+    a = re.sub(r"^(#{2,3}) (\d+)", r"\1 A\2", a, flags=re.M)
+    a = re.sub(r"\((\d+)(\.\d+[a-z]?)\)", lambda m: f"(A{m[1]}{m[2]})" if inner(m[1]) else f"(分析項目 {m[1]}{m[2]})", a)
+    a = re.sub(r"(?<![\d.A])(\d+)(\.\d+[a-z]?) の", lambda m: f"A{m[1]}{m[2]} の" if inner(m[1]) else m[0], a)
+    a = re.sub(r"第(\d+)節", lambda m: f"第A{m[1]}節" if inner(m[1]) else f"分析項目の第{m[1]}節", a)
+    a = re.sub(r"\]\(([\w-]+\.md)\)", lambda m: f"]({GH}{m[1]})", a)
+    g = open(os.path.join(ROOT, "docs", "guide.md"), encoding="utf-8").read().rstrip()
+    open(os.path.join(ROOT, "public", "guide.md"), "w", encoding="utf-8").write(g + "\n\n# 付録 A 項目と計算の定義\n\n" + a + "\n")
+    print("public/guide.md")
+
+
 if __name__ == "__main__":
     build()
+    guide()

@@ -25,7 +25,7 @@ button.sm{padding:.25rem .8rem;font-size:.9rem}
 .drop{border:1.5px dashed var(--line);border-radius:10px;padding:.7rem;text-align:center;color:var(--dim);font-size:.92rem}
 .drop.on{border-color:var(--blue);background:#eef4fb}
 .paste{margin-top:.6rem}.paste textarea{width:100%;height:4.6rem;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.5rem}
-.prow{display:flex;gap:.5rem;align-items:center;margin-top:.4rem}.prow input{flex:1;min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
+.prow{display:flex;gap:.5rem;align-items:center;margin-top:.4rem}.prow textarea.purl{flex:1;min-width:0;height:auto;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem;resize:none;overflow:hidden;line-height:1.4}.urlrow{align-items:flex-start}.prow input{flex:1;min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
 .runbar{display:flex;align-items:center;gap:1rem;margin:1rem 0 .4rem}
 .sumbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.2rem 0 .8rem}
 .legend{font-size:.82rem;color:var(--dim);margin:.2rem 0 .6rem}
@@ -55,7 +55,7 @@ details.rs{margin:1.1rem 0 .3rem}details.rs>summary{cursor:pointer;font-weight:7
 .udc>summary{cursor:pointer}.udr{display:grid;grid-template-columns:1fr 1fr 7rem 1.2rem;gap:.4rem;align-items:center;font-size:.9rem;margin:.15rem 0}.udr a{color:var(--dim);cursor:pointer}
 .udc .prow input,.udc .prow select{min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
 #sites table{border-collapse:collapse;width:100%;margin-top:.4rem}#sites td,#sites th{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:left;vertical-align:top}#sites td:first-child{white-space:nowrap}
-dialog#viewer,dialog#hist,dialog#sites,dialog#human{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
+dialog#viewer,dialog#hist,dialog#sites,dialog#human,dialog#arch{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
 .vh{display:flex;align-items:center;gap:.5rem}.vh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vmove{font:inherit;border:1px solid var(--line);border-radius:6px}
 .grp>summary{grid-template-columns:1fr auto}.nl{text-align:right}.gb{border-color:#b9c9de}
 .arow.c{grid-template-columns:1fr 3rem;max-width:420px}.arow.f{grid-template-columns:minmax(5rem,12rem) 1fr 3rem}details.ft>summary{list-style:none;cursor:pointer}details.ft>summary::-webkit-details-marker{display:none}details.ft>summary .t::after{content:" ▸";color:var(--dim)}details.ft[open]>summary .t::after{content:" ▾"}
@@ -94,6 +94,7 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
  <tr><td>Yahoo!ニュースのコメント</td><td>ユーザー(最新100件を自動読み込み)</td></tr>
  <tr><td>レビュー</td><td>Filmarks・映画.com・読書メーター</td><td>レビュー・ユーザー(最新100件を自動読み込み)</td></tr>
  <tr><td>その他</td><td>上記以外のサイト</td><td>本文らしい箇所を検出</td></tr></table></dialog>
+<dialog id="arch"><div class="vh"><h2>アーカイブ</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div><div class="al"></div></dialog>
 <dialog id="hist"><div class="vh"><h2>履歴</h2><span style="flex:1"></span><button type="button" class="x hclose" title="閉じる">✕</button></div><div class="hl"></div></dialog>
 <dialog id="viewer"><div class="vh"><h2></h2><select class="vmove small" aria-label="移動"></select><button type="button" class="sm vre" hidden>再取得</button><button type="button" class="sm vedit">編集</button><button type="button" class="sm vsave" hidden>保存</button><button type="button" class="sm vcopy">コピー</button><button type="button" class="x vclose" title="閉じる">✕</button></div><input class="memo vmemo" placeholder="備考" aria-label="文章の備考"><span class="vst dim small"></span><pre></pre><textarea hidden aria-label="本文"></textarea></dialog>
 
@@ -106,7 +107,7 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
  <div id="res"></div>
  <div id="mat"></div>
  <div id="map"></div>
- <p><button type="button" class="sm" id="dlj">結果を保存</button> <button type="button" class="sm" id="dlc">表を保存</button></p>
+ <p><button type="button" class="sm" id="dlj">結果を保存</button> <button type="button" class="sm" id="dlc">表を保存</button> <button type="button" class="sm" id="dla">説明付きで保存</button></p>
 </section>
 
 <footer class="dim small"><a href="analysis.html" target="_blank">分析項目</a> ・ <a href="calibration.html" target="_blank">校正</a> ・ <a href="method.html" target="_blank">計算式</a> ・ <a href="modern-corpus.html" target="_blank">現代文コーパス</a> ・ 形態素解析: Sudachi(Apache-2.0)、SudachiDict(Apache-2.0、UniDic にもとづく)。<a href="NOTICE.md" target="_blank">第三者のソフトウェア</a>。<span id="links"></span><span id="vers"></span></footer>
@@ -201,7 +202,10 @@ async function showVersions(){const L=await loadVers();if(!L)return;const vs=[..
  const old=here!=='/'&&Stylo.VERSION!==L.latest;
  if(old)$('#ver').innerHTML='v'+Stylo.VERSION+'(過去の版)・<a href="/">最新の版へ</a>';
  const others=vs.filter(v=>v!==Stylo.VERSION);
- if(others.length)$('#vers').innerHTML=' ・ 他の版: '+others.map(v=>'<a href="'+verPath(v,L)+'">v'+v+'</a>').join(' ')}
+ if(!others.length)return;$('#vers').innerHTML=' ・ <a class="lnk" id="archL">アーカイブ</a>';
+ const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return y[i]-x[i];return 0};
+ $('#arch .al').innerHTML=vs.sort(cmp).map(v=>`<p style="margin:.3rem 0">${v===Stylo.VERSION?`<b>v${v}</b>`:`<a href="${verPath(v,L)}">v${v}</a>`}${v===L.latest?' <span class="dim small">最新</span>':''}</p>`).join('');
+ $('#archL').onclick=()=>$('#arch').showModal()}
 /* zip を読む(無圧縮と deflate) */
 async function readZip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=-1;
  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
@@ -267,10 +271,10 @@ async function apiFetch(u){const q=()=>fetch('/api/fetch?url='+encodeURIComponen
  if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.human&&await humanCheck(j.sitekey))r=await q()}return r}
 async function addUrls(o,urls,st){const bad=[];let n=0;
  for(let i=0;i<urls.length;i++){st.textContent='取得中… '+(i+1)+'/'+urls.length;
-  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts||j.text)){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
+  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts||j.text)){bad.push({u:urls[i],e:j.error||'失敗'});continue}
    if(j.posts){bundle(j.posts).forEach((t,k)=>{if(addItem(o,{name:(j.title||'投稿')+' '+(k+1),text:t,fmt:'plain',url:urls[i],part:k+1}))n++});continue}
-   if(j.text!=null?addItem(o,{name:j.title,text:j.text,fmt:j.fmt||'plain',url:urls[i]}):addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
- chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.join('\n'))}
+   if(j.text!=null?addItem(o,{name:j.title,text:j.text,fmt:j.fmt||'plain',url:urls[i]}):addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push({u:urls[i],e:'本文なし'})}catch(e){bad.push({u:urls[i],e:'通信失敗'})}}
+ chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.map(b=>b.u+'('+b.e+')').join('\n'));return bad.map(b=>b.u)}
 /* 版の違いで読み込めない保存ファイルは、URL から取った文章なら取り直す */
 const allUrl=A=>!!A&&A.length>0&&A.every(r=>r&&r.url);
 async function fetchText(r,cache){let j=cache.get(r.url);if(!j){const q=await apiFetch(r.url);j=await q.json();if(!q.ok)throw new Error(j.error||'失敗');cache.set(r.url,j)}
@@ -290,7 +294,7 @@ function card(o){const el=document.createElement('div');el.className='card';
  <input class="memo gmi" placeholder="備考" aria-label="群の備考">
  <div class="chips"></div>
  <div class="drop">ファイルをここへ ・ <label class="lnk">選ぶ<input type="file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,.json,.zip"></label></div>
- <div class="prow urlrow"><input class="purl" type="url" placeholder="URL" aria-label="URL"><button type="button" class="sm qsite" style="flex:none" title="対応サイト" aria-label="対応サイト">?</button><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
+ <div class="prow urlrow"><textarea class="purl" rows="1" placeholder="URL(改行で複数)" aria-label="URL"></textarea><button type="button" class="sm qsite" style="flex:none" title="対応サイト" aria-label="対応サイト">?</button><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
  <div class="dim small ust" style="margin-top:.2rem"></div>
  <div class="paste"><input class="ptitle" placeholder="タイトル" aria-label="タイトル" style="width:100%;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin-bottom:.4rem"><textarea placeholder="本文(テキスト・HTML・Markdown)"></textarea><div class="prow"><button type="button" class="sm addb" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">追加</button><span class="dim small pst"></span></div></div>`;
  $('#groups').appendChild(el);o.el=el;o.chipsEl=el.querySelector('.chips');o.countEl=el.querySelector('.cnt');
@@ -314,9 +318,9 @@ function card(o){const el=document.createElement('div');el.className='card';
  el.ondrop=e=>{e.preventDefault();drop.classList.remove('on');el.classList.remove('on');if(DRAG){moveItem(DRAG.o,DRAG.i,o);DRAG=null;return}
   const fs=[...e.dataTransfer.files];if(fs.length)addFiles(o,fs);else{const u=(e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain')).split(/\s*\n\s*/).filter(l=>/^https?:\/\/\S+$/.test(l));if(u.length)addUrls(o,u,ust)}};
  el.querySelector('.addb').onclick=()=>{if(!ta.value.trim())return;const tt=pa.querySelector('.ptitle');if(addItem(o,{name:tt.value.trim(),text:ta.value,fmt:'auto'})){ta.value='';tt.value='';fit();chips(o)}else alert('本文を読み取れませんでした')};
- const ui=el.querySelector('.purl'),ust=el.querySelector('.ust'),go=async()=>{const u=ui.value.trim();if(!u)return;if(!/^https?:\/\/\S+$/.test(u)){ust.textContent='URLの形ではありません';return}
-  await addUrls(o,[u],ust);if(ust.textContent.startsWith('1本'))ui.value=''};
- el.querySelector('.geturl').onclick=go;el.querySelector('.qsite').onclick=()=>$('#sites').showModal();ui.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+ const ui=el.querySelector('.purl'),ust=el.querySelector('.ust'),ufit=()=>{ui.style.height='';ui.style.height=ui.scrollHeight+2+'px'},go=async()=>{const w=ui.value.split(/\s+/).filter(Boolean);if(!w.length)return;const ng=w.filter(u=>!/^https?:\/\/\S+$/.test(u));if(ng.length){ust.textContent='URLの形ではありません: '+ng[0];return}
+  const left=await addUrls(o,[...new Set(w)],ust);ui.value=left.join('\n');ufit()};ui.addEventListener('input',ufit);
+ el.querySelector('.geturl').onclick=go;el.querySelector('.qsite').onclick=()=>$('#sites').showModal();ui.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}});
  chips(o)}
 function setBase(o){BASE=o;GS.forEach(g=>{g.el.classList.toggle('base',g===o);g.el.querySelector('.isb input').checked=g===o});dirty()}
 function marks(){GS.forEach((g,i)=>{g.el.querySelector('.gm').textContent=letter(g);
@@ -628,7 +632,23 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
   L.grp[k].forEach((i,j)=>{const x=L.allI[i],nm=x.name.replace(/^[^・]*・/,''),s=r.per?r.per[j]:null,nv=nmk?nmk.per[j]:null;
    files.push([`${dirs[k]}/${SAFE(x.disp||String(j+1))}.json`,J({app:'stylo-check',kind:'result-article',service:svc,名前:nm,備考:x.memo||'',番号:x.disp||null,群:g.name,URL:x.url||null,冒頭10字:x.head,形式:x.art?.format??null,本文字数:x.len,本文のハッシュ:x.hash||null,
     同一筆者の確率:s?rd(s.p):null,総合点:s?rd(s.abs):null,基準との近さ:rd(nv),特徴量:feats(i),load:frz(x,nm)})])})});
+ {const g=await aiGuide();if(g)files.push(['guide.md',g])}
  const z=await makeZip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+/* 指標の説明(guide.md)と結果を1つの Markdown にまとめる。結果の zip にも説明を入れる */
+const aiGuide=()=>fetch('guide.md').then(r=>r.ok?r.text():'').catch(()=>'');
+function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1000),row=a=>'| '+a.map(c=>String(c??'').replace(/\|/g,'／').replace(/\n/g,' ')).join(' | ')+' |',tb=(h,rs)=>[row(h),row(h.map(()=>'---')),...rs.map(row)].join('\n');
+ const o=['# MNT の結果','',`版: v${Stylo.VERSION} ・ 分析名: ${$('#aname').value.trim()||'(なし)'} ・ 基準: ${gname(L.GL[L.bi])}`+(L.mixed?' ・ 形式が混ざるため段落に関わる24項目を除外':''),''];
+ o.push('## 群','',tb(['群','文章数','平均字数','同一筆者の確率','尤度比','基準との近さ','信頼度','総合点','近さ','傾向','類似度','群のまとまり','話題の類似','立場・評価の近さ','備考'],L.GL.map((g,k)=>{const r=L.R[k],b=k===L.bi,q=r.s&&r.s.q,P=Object.fromEntries(q?P3(q):[]),m=L.NM[L.bi][k];
+  return[gname(g),g.items.length,Math.round(mean(g.items.map(x=>x.len))),b?'':f(r.s.p),b?'':f(r.s.lr),b||!m?'':f(m.v),b?'':f(relOf(L,L.bi,k)),b?'':f(r.s.abs),f(P['近さ']),f(P['傾向']),f(P['類似度']),r.coh?f(r.coh.p):'',r.stance?f(r.stance.sim):'',r.stance?f(r.stance.Tc):'',g.memo||'']})),'');
+ o.push('## 文章','',tb(['文章','群','冒頭10字','字数','文章別の同一筆者の確率','文章別の基準との近さ','備考'],L.GL.flatMap((g,k)=>L.grp[k].map((i,j)=>{const x=L.allI[i],r=L.R[k],s=r.per?r.per[j]:null,m=L.NM[L.bi][k];return[x.disp||x.name,gname(g),x.head,x.len,s?f(s.p):'',m?f(m.per[j]):'',x.memo||'']}))),'');
+ if(L.GL.length>1)o.push('## 群どうしの同一筆者の確率(行が基準)','',tb(['',...L.GL.map(gname)],L.GL.map((g,a)=>[gname(g),...L.GL.map((h,b)=>f(L.PM[a][b]))])),'');
+ L.GL.forEach((g,k)=>{const r=L.R[k],q=r.s&&r.s.q,T=q&&q.trend;o.push('## '+gname(g),'');
+  if(k!==L.bi&&q){o.push('### 観点ごと','',tb(['観点','近さ','差の指標','重み','AB間','内側'],q.rows.filter(x=>x.fam!=='総合').map(x=>[x.fam,x.R!=null?f(SC(x.R)):'',f(x.R),f(x.weight),f(x.cross),f(x.within)])),'');
+   if(T)o.push('### 傾向(標準化した差の大きい順、|d| ≥ 1)','',tb(['観点','項目','基準の平均','群の平均','標準化した差'],T.all.filter(y=>Math.abs(y.d)>=1).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,60).map(y=>[y.fam,y.name,f(y.mA),f(y.mB),f(y.d)])),'')}
+  if(r.feat){o.push('### 特徴','',tb(['観点','位置','多い項目','少ない項目'],Object.entries(r.feat).map(([fm,x])=>{const its=x.items||[];return[fm,f(x.r),its.filter(i=>i.p>=.9).map(i=>i.name).join('、'),its.filter(i=>i.p<=.1).map(i=>i.name).join('、')]})),'')}});
+ o.push('## 文章どうしの距離(基準の群の中の平均を1とする)','',tb(['',...L.allI.map(x=>x.disp||x.name)],L.D.map((rw,i)=>[L.allI[i].disp||L.allI[i].name,...rw.map(v=>f(v/L.base))])),'');
+ return o.join('\n')}
+$('#dla').onclick=async()=>{const L=LAST;if(!L)return;const g=await aiGuide();dlFile(($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.md',(g?g+'\n\n---\n\n':'')+aiMd(L),'text/markdown')};
 $('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
  L.GL.forEach((g,k)=>{const r=L.R[k],m=L.NM[L.bi][k];R.push([gname(g),k===L.bi?'':rd(r.s.p)??'',k===L.bi||!m?'':rd(m.v)??'',k===L.bi?'':rd(relOf(L,L.bi,k))??'',r.coh?rd(r.coh.p)??'':'',g.memo||''])});
  R.push([]);R.push(['群','特徴の観点','位置']);L.GL.forEach((g,k)=>{const F=L.R[k].feat;if(F)for(const f in F)R.push([gname(g),f,rd(F[f].r)])});

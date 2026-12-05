@@ -4,7 +4,7 @@
 
 ## 2.0.0 — 2026-12-05
 
-URL の取得を X・Threads・Bluesky・Mastodon・Misskey、はてな匿名ダイアリー、小説家になろう・カクヨム・pixiv・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール、ニコニコ大百科・ピクシブ百科事典、Google ニュース・Yahoo!ニュース(ユーザーのコメントを含む)・LINE NEWS・MSN・SmartNews・グノシーなどのニュースサイト、Filmarks・映画.com・読書メーターのレビュー、ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger、MediaWiki・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki・GROWI と、その他のサイトに広げました。Bluesky・Mastodon・Misskey はプロフィールの URL から最新の投稿を取得します。URL の取得に人間の確認(Cloudflare Turnstile)を加えました。URL から取得した文章は保存ファイルに URL を残し、読み込んだあとに取り直せるようにしました。版の違いで読み込めない場合は自動で取り直します。カスタム絵文字を `⟦名前⟧` で書けるようにし、観点「カスタム絵文字/千字」を加えました。保存ファイルの形式が変わったため、1.x の結果は 1.x で開いてください。カスタム絵文字を含まない文章の点数は変わりません。
+URL の取得を X・Threads・Bluesky・Mastodon・Misskey、はてな匿名ダイアリー、小説家になろう・カクヨム・pixiv・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール、ニコニコ大百科・ピクシブ百科事典、Google ニュース・Yahoo!ニュース(ユーザーのコメントを含む)・LINE NEWS・MSN・SmartNews・グノシーなどのニュースサイト、Filmarks・映画.com・読書メーターのレビュー、ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger、MediaWiki・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki・GROWI と、その他のサイトに広げました。URL 欄に複数の URL を入れられるようにしました。Bluesky・Mastodon・Misskey はプロフィールの URL から最新の投稿を取得します。URL の取得に人間の確認(Cloudflare Turnstile)を加えました。URL から取得した文章は保存ファイルに URL を残し、読み込んだあとに取り直せるようにしました。版の違いで読み込めない場合は自動で取り直します。カスタム絵文字を `⟦名前⟧` で書けるようにし、観点「カスタム絵文字/千字」を加えました。結果と指標の説明を 結果と指標の説明を1つの Markdown にまとめる「説明付きで保存」を加え、結果の zip にも説明を入れました。保存ファイルの形式が変わったため、1.x の結果は 1.x で開いてください。カスタム絵文字を含まない文章の点数は変わりません。
 
 ## 1.1.0 — 2026-12-05
 
