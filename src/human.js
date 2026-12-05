@@ -15,6 +15,8 @@ export async function human(req, env) {
   return (await sign(env.TURNSTILE_SECRET, c[1])) === c[2];
 }
 export async function verify(req, env) {
+  // GET: 2つの値が Worker に届いているか(値そのものは返さない)
+  if (req.method === "GET") return json({ TURNSTILE_SECRET: !!(env && env.TURNSTILE_SECRET), TURNSTILE_SITEKEY: !!(env && env.TURNSTILE_SITEKEY) });
   if (req.method !== "POST") return json({ error: "POSTのみ" }, 405);
   if (!on(env)) return json({ ok: true });
   let token = ""; try { token = String((await req.json()).token || ""); } catch {}

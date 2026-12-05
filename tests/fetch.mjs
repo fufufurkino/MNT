@@ -126,6 +126,7 @@ const ENV = { TURNSTILE_SECRET: "s", TURNSTILE_SITEKEY: "k" }, rq = (c) => new R
 eq("確認なし(鍵なし)", await human(rq(), {}), true);
 eq("確認なし(鍵あり)", await human(rq(), ENV), false);
 globalThis.fetch = async () => new Response(JSON.stringify({ success: true, hostname: "mnt.example.jp" }), { headers: { "content-type": "application/json" } });
+eq("設定の有無", JSON.stringify(await (await verify(new Request("https://mnt.example.jp/api/verify"), ENV)).json()), JSON.stringify({ TURNSTILE_SECRET: true, TURNSTILE_SITEKEY: true }));
 let v = await verify(new Request("https://mnt.example.jp/api/verify", { method: "POST", body: JSON.stringify({ token: "t" }) }), ENV);
 const ck = (v.headers.get("set-cookie") || "").split(";")[0];
 eq("確認の Cookie", /^mnt_h=\d+\.[\w-]+$/.test(ck), true);
