@@ -72,6 +72,7 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
 
 <section id="inS">
  <input id="aname" class="memo" placeholder="分析名" aria-label="分析名" style="margin:0 0 .3rem;font-size:.95rem">
+ <input id="amemo" class="memo" placeholder="備考" aria-label="分析の備考" style="margin:0 0 .3rem">
  <div id="groups"></div>
  <p><button type="button" class="sm" id="addG">＋ 群を追加</button></p>
  <details id="ud" class="card udc"><summary><b>ユーザー辞書</b> <span class="cnt dim small"></span></summary>
@@ -103,6 +104,7 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
 <div id="busy" hidden><div class="spin"></div><div id="busyMsg">分析中…</div></div>
 <section id="outS" hidden>
  <div class="sumbar"><span id="sumTxt" class="dim"></span><button type="button" class="sm" id="reopen">入力を開く</button></div>
+ <p id="amemoOut" class="gmemo dim" hidden></p>
  <div id="warn"></div>
  <div id="res"></div>
  <div id="mat"></div>
@@ -231,7 +233,7 @@ async function loadResultZip(f){const files=await readZip(await f.arrayBuffer())
  return{all,groups,base:Math.max(0,(all.groups||[]).findIndex(g=>g.base)),ud}}
 async function addZip(f){let z;try{z=await loadResultZip(f)}catch(e){alert(e.message);return}
  const j0=z.groups[0];if((j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER)&&z.groups.every(g=>!g.articles.length||allUrl(g.articles))){
-  if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;
+  if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;if(z.all.備考&&!$('#amemo').value.trim())$('#amemo').value=z.all.備考;
   const empty=GS.filter(g=>!g.items.length),cache=new Map(),res=[];let baseO=null;
   for(const[i,g]of z.groups.entries()){if(!g.articles.length)continue;const o=empty.shift()||newGroup();if(i===z.base)baseO=o;setName(o,g.name);if(g.memo&&!o.memo){o.memo=g.memo;o.el.querySelector('.gmi').value=g.memo}res.push(await refetch(o,g.articles,cache))}
   if(baseO)setBase(baseO);marks();dirty();refetchMsg(res);return}
@@ -242,7 +244,7 @@ async function addZip(f){let z;try{z=await loadResultZip(f)}catch(e){alert(e.mes
   const b=z.groups[z.base],rest=z.groups.filter((_,i)=>i!==z.base);
   goVersion({from:Stylo.VERSION,refName:b.name==='基準'?'':b.name,ref:[],groups:rest.map(g=>({name:/^群\d+$/.test(g.name)?'':g.name,items:[]})),files:[{target:'ref',name:f.name,data:b},...rest.map((g,i)=>({target:i,name:f.name,data:g}))]},v,path);return}
  if(z.ud)udOffer(z.ud,f.name);
- if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;
+ if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;if(z.all.備考&&!$('#amemo').value.trim())$('#amemo').value=z.all.備考;
  const empty=GS.filter(g=>!g.items.length),bad=[];let baseO=null;
  z.groups.forEach((g,i)=>{if(!g.articles.length)return;const o=empty.shift()||newGroup();if(i===z.base)baseO=o;try{loadFrozen(o,{...g,userdict:undefined},f.name)}catch(e){bad.push(e.message)}chips(o)});
  if(baseO)setBase(baseO);marks();dirty();if(bad.length)alert('読み込めなかったもの: '+bad.join('、'))}
@@ -294,7 +296,7 @@ function card(o){const el=document.createElement('div');el.className='card';
  <input class="memo gmi" placeholder="備考" aria-label="群の備考">
  <div class="chips"></div>
  <div class="drop">ファイルをここへ ・ <label class="lnk">選ぶ<input type="file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,.json,.zip"></label></div>
- <div class="prow urlrow"><textarea class="purl" rows="1" placeholder="URL(改行で複数)" aria-label="URL"></textarea><button type="button" class="sm qsite" style="flex:none" title="対応サイト" aria-label="対応サイト">?</button><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
+ <div class="prow urlrow"><textarea class="purl" rows="1" placeholder="URL" aria-label="URL"></textarea><button type="button" class="sm qsite" style="flex:none" title="対応サイト" aria-label="対応サイト">?</button><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
  <div class="dim small ust" style="margin-top:.2rem"></div>
  <div class="paste"><input class="ptitle" placeholder="タイトル" aria-label="タイトル" style="width:100%;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin-bottom:.4rem"><textarea placeholder="本文(テキスト・HTML・Markdown)"></textarea><div class="prow"><button type="button" class="sm addb" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">追加</button><span class="dim small pst"></span></div></div>`;
  $('#groups').appendChild(el);o.el=el;o.chipsEl=el.querySelector('.chips');o.countEl=el.querySelector('.cnt');
@@ -398,8 +400,8 @@ const HMAX=20;
 const hDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('mnt-history',1);r.onupgradeneeded=()=>r.result.createObjectStore('a',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
 const hTx=async(mode,f)=>{const db=await hDB();return new Promise((ok,ng)=>{const t=db.transaction('a',mode);let out;f(t.objectStore('a'),v=>out=v);t.oncomplete=()=>{db.close();ok(out)};t.onerror=()=>{db.close();ng(t.error)}})};
 const hAll=()=>hTx('readonly',(s,set)=>{const r=s.getAll();r.onsuccess=()=>set(r.result)});
-const hSig=e=>JSON.stringify([e.name,e.base,e.groups]);
-function snapOf(){return{at:0,ver:Stylo.VERSION,fmtVer:Stylo.FEATURE_FORMAT,tok:Stylo.TOKENIZER,name:$('#aname').value.trim(),base:GS.indexOf(BASE),ud:UD,
+const hSig=e=>JSON.stringify([e.name,e.memo||'',e.base,e.groups]);
+function snapOf(){return{at:0,ver:Stylo.VERSION,fmtVer:Stylo.FEATURE_FORMAT,tok:Stylo.TOKENIZER,name:$('#aname').value.trim(),memo:$('#amemo').value.trim(),base:GS.indexOf(BASE),ud:UD,
  groups:GS.map(g=>({name:g.custom?g.name:'',memo:g.memo||'',items:g.items.map(x=>x.text?{name:x.name,short:x.short||'',text:x.text,fmt:x.fmt,memo:x.memo||'',url:x.url||null,part:x.part||null}:{frozen:{...x.frozen,name:x.name,memo:x.memo||''}})}))}}
 async function hSave(e){try{e.at=Date.now();const all=await hAll(),last=all[all.length-1];if(last&&hSig(last)===hSig(e))e.id=last.id;
  await hTx('readwrite',s=>{s.put(e);all.filter(x=>x.id!==e.id).slice(0,Math.max(0,all.length+(e.id?0:1)-HMAX)).forEach(x=>s.delete(x.id))})}catch(err){console.warn(err)}}
@@ -410,7 +412,7 @@ async function hShow(){const d=$('#hist'),l=d.querySelector('.hl');let all=[];tr
   if(r){if((LAST||GS.some(o=>o.items.length))&&!confirm('入力中の内容を、この分析に置き換えますか?'))return;d.close();hRestore(all[+r.dataset.r])}};
  if(!d.open)d.showModal()}
 $('#hist .hclose').onclick=()=>$('#hist').close();
-async function hRestore(e){GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value=e.name||'';
+async function hRestore(e){GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value=e.name||'';$('#amemo').value=e.memo||'';
  const same=e.fmtVer===Stylo.FEATURE_FORMAT&&e.tok===Stylo.TOKENIZER,cache=new Map(),res=[];let skip=0;
  for(const g of e.groups){const o=newGroup(g.name||undefined);o.memo=g.memo||'';o.el.querySelector('.gmi').value=o.memo;
   for(const x of g.items){if(x.frozen){if(same)addFrozen(o,x.frozen);else if(x.frozen.url)res.push(await refetch(o,[x.frozen],cache));else skip++}else if(addItem(o,x))o.items[o.items.length-1].memo=x.memo||''}chips(o)}
@@ -462,7 +464,7 @@ function compute(){
  Stylo.setExclude([]);const allI=arts,PF=Stylo.distances(allI.length>=2?allI:[allI[0],allI[0]]),FAMS=Stylo.FAMILIES.filter(f=>PF.feats[0][f]||(PF.afeats[0]&&PF.afeats[0][f])||(PF.efeats[0]&&PF.efeats[0][f]));
  const val=(i,f)=>PF.afeats[i]&&PF.afeats[i][f]?PF.afeats[i][f]:(f==='強調・装飾'?(PF.efeats[i]&&PF.efeats[i][f]):PF.feats[i][f]);
  Stylo.setExclude(Stylo.CONTENT);Stylo.setExcludeItems([]);
- LAST={GL,bi,R,arts,D,mr,grp,cross,base,PM,NM,allI,PF,FAMS,val,mixed};render();return true}
+ LAST={GL,bi,R,arts,D,mr,grp,cross,base,PM,NM,allI,PF,FAMS,val,mixed,memo:$('#amemo').value.trim()};render();return true}
 
 /* ---------- 散布図・樹形図・ワードクラウド・共起ネットワーク ---------- */
 const PAL=['#d6402f','#1f77b4','#2a9d5c','#e08a00','#8a5bb5','#0a8f8f','#b0407a','#7a7a00'];
@@ -584,7 +586,7 @@ function matHtml(L){if(L.GL.length<2)return '';const cal=UNIT==='cal';
 function redraw(){const L=LAST,open=[...document.querySelectorAll('#res details.grp[open]')].map(x=>x.dataset.k);$('#res').innerHTML=(UNIT==='ref'&&L.grp[L.bi].length<3?'<p class="warn">基準群で比べるには、基準の群に3本以上の文章が必要です</p>':'')+resHtml(L);open.forEach(k=>{const d=document.querySelector(`#res details.grp[data-k="${k}"]`);if(d)d.open=true});
  const m=matHtml(L);$('#mat').innerHTML=m?RS(UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ',m,'s-mat'):''}
 $('#sumTxt').addEventListener('change',e=>{if(!LAST)return;if(e.target.name==='unit')UNIT=e.target.value;else if(e.target.name==='sort')SORT=e.target.value;else return;redraw()});
-function render(){const L=LAST;let W='';
+function render(){const L=LAST;let W='';{const m=$('#amemoOut');m.textContent=L.memo;m.hidden=!L.memo}
  if(!Stylo.hasTokenizer())W+='<p class="warn">辞書が未読み込みです。品詞・語彙・拍の観点が入っていません。読み込み後に、もう一度分析してください。</p>';
  $('#warn').innerHTML=W;
  $('#sumTxt').innerHTML=`<span class="small">基準: <label><input type="radio" name="unit" value="cal"${UNIT==='cal'?' checked':''}> 校正データ</label> <label><input type="radio" name="unit" value="ref"${UNIT==='ref'?' checked':''}> 基準群</label></span><br><span class="small">並び: <label><input type="radio" name="sort" value="score"${SORT==='score'?' checked':''}> 点数順</label> <label><input type="radio" name="sort" value="name"${SORT==='name'?' checked':''}> 名前順</label></span>`;
@@ -614,7 +616,7 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
  const featOut=F=>F?Object.fromEntries(Object.entries(F).map(([f,x])=>[f,{位置:rd(x.r),項目:x.items?Object.fromEntries(x.items.map(it=>[it.name,rd(it.p)])):null}])):null;
  const used=new Set(),dir=n=>{let d=SAFE(n),k=2;while(used.has(d))d=SAFE(n)+'('+k+++')';used.add(d);return d};
  const files=[],dirs=L.GL.map(g=>dir(g.folder));
- files.push(['summary.json',J({app:'stylo-check',kind:'result',name:$('#aname').value.trim(),fmtVer:Stylo.FEATURE_FORMAT,tokenizer:Stylo.TOKENIZER,service:svc,created:new Date().toISOString(),mixedFormat:L.mixed,
+ files.push(['summary.json',J({app:'stylo-check',kind:'result',name:$('#aname').value.trim(),備考:L.memo,fmtVer:Stylo.FEATURE_FORMAT,tokenizer:Stylo.TOKENIZER,service:svc,created:new Date().toISOString(),mixedFormat:L.mixed,
   groups:L.GL.map((g,k)=>({name:g.name,raw:g.raw,folder:dirs[k],base:k===L.bi,n:g.items.length,備考:g.memo,同一筆者の確率:k===L.bi?null:rd(L.R[k].s.p),尤度比:k===L.bi?null:rd(L.R[k].s.lr),基準との近さ:k===L.bi||!L.NM[L.bi][k]?null:rd(L.NM[L.bi][k].v),信頼度:k===L.bi?null:rd(relOf(L,L.bi,k)),総合点:k===L.bi?null:rd(L.R[k].s.abs)})),
   群どうしの同一筆者の確率:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,rd(L.PM[a][b])]))})),
   群どうしの基準との近さ:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,a===b||!L.NM[a][b]?null:rd(L.NM[a][b].v)]))})),
@@ -637,7 +639,7 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
 /* 指標の説明(guide.md)と結果を1つの Markdown にまとめる。結果の zip にも説明を入れる */
 const aiGuide=()=>fetch('guide.md').then(r=>r.ok?r.text():'').catch(()=>'');
 function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1000),row=a=>'| '+a.map(c=>String(c??'').replace(/\|/g,'／').replace(/\n/g,' ')).join(' | ')+' |',tb=(h,rs)=>[row(h),row(h.map(()=>'---')),...rs.map(row)].join('\n');
- const o=['# MNT の結果','',`版: v${Stylo.VERSION} ・ 分析名: ${$('#aname').value.trim()||'(なし)'} ・ 基準: ${gname(L.GL[L.bi])}`+(L.mixed?' ・ 形式が混ざるため段落に関わる24項目を除外':''),''];
+ const o=['# MNT の結果','',`版: v${Stylo.VERSION} ・ 分析名: ${$('#aname').value.trim()||'(なし)'} ・ 基準: ${gname(L.GL[L.bi])}`+(L.mixed?' ・ 形式が混ざるため段落に関わる24項目を除外':''),'',...(L.memo?['備考: '+L.memo.replace(/\n/g,' '),'']:[])];
  o.push('## 群','',tb(['群','文章数','平均字数','同一筆者の確率','尤度比','基準との近さ','信頼度','総合点','近さ','傾向','類似度','群のまとまり','話題の類似','立場・評価の近さ','備考'],L.GL.map((g,k)=>{const r=L.R[k],b=k===L.bi,q=r.s&&r.s.q,P=Object.fromEntries(q?P3(q):[]),m=L.NM[L.bi][k];
   return[gname(g),g.items.length,Math.round(mean(g.items.map(x=>x.len))),b?'':f(r.s.p),b?'':f(r.s.lr),b||!m?'':f(m.v),b?'':f(relOf(L,L.bi,k)),b?'':f(r.s.abs),f(P['近さ']),f(P['傾向']),f(P['類似度']),r.coh?f(r.coh.p):'',r.stance?f(r.stance.sim):'',r.stance?f(r.stance.Tc):'',g.memo||'']})),'');
  o.push('## 文章','',tb(['文章','群','冒頭10字','字数','文章別の同一筆者の確率','文章別の基準との近さ','備考'],L.GL.flatMap((g,k)=>L.grp[k].map((i,j)=>{const x=L.allI[i],r=L.R[k],s=r.per?r.per[j]:null,m=L.NM[L.bi][k];return[x.disp||x.name,gname(g),x.head,x.len,s?f(s.p):'',m?f(m.per[j]):'',x.memo||'']}))),'');
@@ -649,7 +651,7 @@ function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1
  o.push('## 文章どうしの距離(基準の群の中の平均を1とする)','',tb(['',...L.allI.map(x=>x.disp||x.name)],L.D.map((rw,i)=>[L.allI[i].disp||L.allI[i].name,...rw.map(v=>f(v/L.base))])),'');
  return o.join('\n')}
 $('#dla').onclick=async()=>{const L=LAST;if(!L)return;const g=await aiGuide();dlFile(($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.md',(g?g+'\n\n---\n\n':'')+aiMd(L),'text/markdown')};
-$('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
+$('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION,...(L.memo?['備考',L.memo]:[])],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
  L.GL.forEach((g,k)=>{const r=L.R[k],m=L.NM[L.bi][k];R.push([gname(g),k===L.bi?'':rd(r.s.p)??'',k===L.bi||!m?'':rd(m.v)??'',k===L.bi?'':rd(relOf(L,L.bi,k))??'',r.coh?rd(r.coh.p)??'':'',g.memo||''])});
  R.push([]);R.push(['群','特徴の観点','位置']);L.GL.forEach((g,k)=>{const F=L.R[k].feat;if(F)for(const f in F)R.push([gname(g),f,rd(F[f].r)])});
  R.push([]);R.push(['文章','群','冒頭10字','本文字数','備考']);L.allI.forEach((x,i)=>R.push([x.name,gname(L.GL[L.grp.findIndex(g=>g.includes(i))]),x.head,x.len,x.memo||'']));
