@@ -110,7 +110,7 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
  <div id="res"></div>
  <div id="mat"></div>
  <div id="map"></div>
- <p><button type="button" class="sm" id="dlj">結果を保存</button> <button type="button" class="sm" id="dlc">表を保存</button> <button type="button" class="sm" id="dla">説明付きで保存</button></p>
+ <p><button type="button" class="sm" id="dlj">結果を保存</button> <button type="button" class="sm" id="dlc">表を保存</button></p>
 </section>
 
 <footer class="dim small"><a href="analysis.html" target="_blank">分析項目</a> ・ <a href="guide.html" target="_blank">結果の解釈</a> ・ <a href="calibration.html" target="_blank">校正</a> ・ <a href="method.html" target="_blank">計算式</a> ・ <a href="modern-corpus.html" target="_blank">現代文コーパス</a> ・ 形態素解析: Sudachi(Apache-2.0)、SudachiDict(Apache-2.0、UniDic にもとづく)。<a href="NOTICE.md" target="_blank">第三者のソフトウェア</a>。<span id="links"></span><span id="vers"></span></footer>
@@ -638,9 +638,9 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
   L.grp[k].forEach((i,j)=>{const x=L.allI[i],nm=x.name.replace(/^[^・]*・/,''),s=r.per?r.per[j]:null,nv=nmk?nmk.per[j]:null;
    files.push([`${dirs[k]}/${SAFE(x.disp||String(j+1))}.json`,J({app:'stylo-check',kind:'result-article',service:svc,名前:nm,備考:x.memo||'',番号:x.disp||null,群:g.name,URL:x.url||null,冒頭10字:x.head,形式:x.art?.format??null,本文字数:x.len,本文のハッシュ:x.hash||null,
     同一筆者の確率:s?rd(s.p):null,総合点:s?rd(s.abs):null,基準との近さ:rd(nv),特徴量:feats(i),load:frz(x,nm)})])})});
- {const g=await aiGuide();if(g)files.push(['guide.md',g])}
+ {const g=await aiGuide();if(g)files.push(['guide.md',g]);files.push(['result.md',aiMd(L)])}
  const z=await makeZip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-/* 指標の説明(guide.md)と結果を1つの Markdown にまとめる。結果の zip にも説明を入れる */
+/* 結果の zip に、指標の説明(guide.md)と結果の表(result.md)を入れる */
 const aiGuide=()=>fetch('guide.md').then(r=>r.ok?r.text():'').catch(()=>'');
 function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1000),row=a=>'| '+a.map(c=>String(c??'').replace(/\|/g,'／').replace(/\n/g,' ')).join(' | ')+' |',tb=(h,rs)=>[row(h),row(h.map(()=>'---')),...rs.map(row)].join('\n');
  const o=['# MNT の結果','',`版: v${Stylo.VERSION} ・ 分析名: ${$('#aname').value.trim()||'(なし)'} ・ 基準: ${gname(L.GL[L.bi])}`+(L.mixed?' ・ 形式が混ざるため段落に関わる24項目を除外':''),'',...(L.memo?['備考: '+L.memo.replace(/\n/g,' '),'']:[])];
@@ -654,7 +654,6 @@ function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1
   if(r.feat){o.push('### 特徴','',tb(['観点','位置','多い項目','少ない項目'],Object.entries(r.feat).map(([fm,x])=>{const its=x.items||[];return[fm,f(x.r),its.filter(i=>i.p>=.9).map(i=>i.name).join('、'),its.filter(i=>i.p<=.1).map(i=>i.name).join('、')]})),'')}});
  o.push('## 文章どうしの距離(基準の群の中の平均を1とする)','',tb(['',...L.allI.map(x=>x.disp||x.name)],L.D.map((rw,i)=>[L.allI[i].disp||L.allI[i].name,...rw.map(v=>f(v/L.base))])),'');
  return o.join('\n')}
-$('#dla').onclick=async()=>{const L=LAST;if(!L)return;const g=await aiGuide();dlFile(($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.md',(g?g+'\n\n---\n\n':'')+aiMd(L),'text/markdown')};
 $('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION,...(L.memo?['備考',L.memo]:[])],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
  L.GL.forEach((g,k)=>{const r=L.R[k],m=L.NM[L.bi][k];R.push([gname(g),k===L.bi?'':rd(r.s.p)??'',k===L.bi||!m?'':rd(m.v)??'',k===L.bi?'':rd(relOf(L,L.bi,k))??'',r.coh?rd(r.coh.p)??'':'',g.memo||''])});
  R.push([]);R.push(['群','特徴の観点','位置']);L.GL.forEach((g,k)=>{const F=L.R[k].feat;if(F)for(const f in F)R.push([gname(g),f,rd(F[f].r)])});
