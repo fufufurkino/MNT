@@ -31,6 +31,14 @@ const kindOf = (u) => {
   if (/^(www\.|mobile\.)?(x|twitter)\.com$/.test(h)) return "x";
   if (/^(www\.)?threads\.(net|com)$/.test(h)) return "threads";
   if (h === "bsky.app") return "bsky";
+  if (h === "anond.hatelabo.jp" || /^(ncode|novel18)\.syosetu\.com$/.test(h) || h === "kakuyomu.jp" || h === "syosetu.org" || h === "dic.nicovideo.jp" || h === "dic.pixiv.net" || /^(www\.)?(alphapolis\.co\.jp|estar\.jp|novelup\.plus)$/.test(h) || h === "uranai.nosv.org") return "html";
+  if (h === "www.pixiv.net" || h === "pixiv.net") return "pixiv";
+  if (h === "news.google.com") return "gnews";
+  if (h === "news.yahoo.co.jp") return "yahoo";
+  if (h === "news.line.me" || h === "gunosy.com") return "html";
+  if (h === "www.msn.com") return "msn";
+  if (h === "filmarks.com" || h === "bookmeter.com" || h === "eiga.com") return "review";
+  if (/(^|\.)smartnews\.com$/.test(h)) return "canon";
   if (/^\/(@[^/]+(\/\d+)?|notes\/[0-9a-z]+|users\/[^/]+(\/statuses\/\d+)?)\/?$/i.test(u.pathname)) return "fedi";
   return "wp";
 };
@@ -40,7 +48,8 @@ async function get(href, accept, body) {
   for (let i = 0; i < 4; i++) {
     let res;
     const init = { redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "user-agent": UA, accept, "accept-language": "ja" } };
-    if (body) { init.method = "POST"; init.headers["content-type"] = "application/json"; init.body = JSON.stringify(body); }
+    // 文字列はフォームの形(Google ニュース)、それ以外は JSON で送る
+    if (body) { init.method = "POST"; init.headers["content-type"] = typeof body === "string" ? "application/x-www-form-urlencoded;charset=UTF-8" : "application/json"; init.body = typeof body === "string" ? body : JSON.stringify(body); }
     try { res = await fetch(cur.href, init); }
     catch { throw new Fail("取得に失敗しました(タイムアウト等)"); }
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
@@ -55,7 +64,10 @@ async function get(href, accept, body) {
 async function text(res) {
   const buf = await res.arrayBuffer();
   if (buf.byteLength > MAX) throw new Fail("ページが大きすぎます");
-  return new TextDecoder("utf-8").decode(buf);
+  // 文字コードは Content-Type、なければ HTML の meta charset から決める(EUC-JP・Shift_JIS のページのため)
+  const head = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4096, buf.byteLength)));
+  const cs = ((res.headers.get("content-type") || "").match(/charset=["']?([\w-]+)/i) || head.match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1];
+  try { return new TextDecoder(cs || "utf-8").decode(buf); } catch { return new TextDecoder("utf-8").decode(buf); }
 }
 async function getJson(href, body) {
   try {
@@ -65,7 +77,7 @@ async function getJson(href, body) {
   } catch (e) { if (e instanceof Fail && /大きすぎ/.test(e.message)) throw e; return null; }
 }
 
-const hasBody = (html) => /<article[\s>]/i.test(html) || (html.match(/<p[\s>]/gi) || []).length >= 5;
+const hasBody = (html) => /<article[\s>]|"articleBody"|id=["'](wikibody|body|page-body|dokuwiki__content)["']/i.test(html) || (html.match(/<p[\s>]/gi) || []).length >= 5;
 const NOBODY = "本文がHTMLに含まれていません(JavaScriptで描画されるページの可能性)。ブラウザで開いて article 要素の outerHTML を貼ってください";
 
 async function page(u, gen) {
@@ -74,10 +86,12 @@ async function page(u, gen) {
   if (!/text\/html/i.test(res.headers.get("content-type") || "")) throw new Fail("HTMLではありません");
   const html = await text(res);
   if (gen && /<meta[^>]+name=["']generator["'][^>]+MediaWiki/i.test(html)) { const r = await mediawiki(url, html); if (r) return r; }
+  if (gen && /growi/i.test(html)) { const r = await growi(url); if (r) return r; }
   // 独自ドメインのはてなブログも、ここで受け付ける
   if (!hasBody(html)) throw new Fail(NOBODY, 422, { html: "" });
   // 本文の切り出しに要らないもの(スクリプト・スタイル・埋め込みなど)は返さない
-  return { url: url.href, html: html.replace(/<(script|style|noscript|template|svg|iframe|object|embed)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "") };
+  // 構造化データ(application/ld+json)は、ニュースサイトなどの本文(articleBody)のために残す
+  return { url: url.href, html: html.replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script\s*>/gi, "").replace(/<(style|noscript|template|svg|iframe|object|embed)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "") };
 }
 
 // Zenn: /ユーザー/articles/スラッグ
@@ -222,6 +236,24 @@ async function misskey(u) {
   return many(u.href, "@" + m[1], out.slice(0, MAXP));
 }
 // MediaWiki: ページの EditURI から api.php を見つけ、action=parse で本文の HTML を取る
+// pixiv 小説: /novel/show.php?id=<ID>。本文は API(/ajax/novel/<ID>)から得て、pixiv の記法(改ページ・ルビ・章・リンク・画像)を直す
+async function pixiv(u) {
+  const id = u.pathname === "/novel/show.php" && (u.searchParams.get("id") || "").match(/^\d+$/);
+  if (!id) throw new Fail("pixiv は、小説のURL(pixiv.net/novel/show.php?id=…)を入れてください", 400);
+  const j = await getJson(`https://www.pixiv.net/ajax/novel/${id[0]}`);
+  const b = j && !j.error && j.body;
+  if (!b || typeof b.content !== "string") throw new Fail("pixiv の小説を取得できませんでした(公開範囲や年齢制限の可能性があります)");
+  const text = b.content.replace(/\[newpage\]/g, "\n").replace(/\[\[rb:\s*([^>\]]+?)\s*>[^\]]*\]\]/g, "$1").replace(/\[chapter:\s*([^\]]*)\]/g, "$1").replace(/\[\[jumpuri:\s*([^>\]]+?)\s*>[^\]]*\]\]/g, "$1").replace(/\[(pixivimage|uploadedimage|jump):[^\]]*\]/g, "");
+  return { url: u.href, text, fmt: "plain", title: b.title || "" };
+}
+// GROWI: 本文は画面で描画されるため、API(/_api/v3/page)から Markdown を得る。公開されている wiki だけ
+async function growi(u) {
+  const id = u.pathname.match(/^\/([0-9a-f]{24})\/?$/);
+  const j = await getJson(`${u.origin}/_api/v3/page?${id ? "pageId=" + id[1] : "path=" + encodeURIComponent(decodeURIComponent(u.pathname))}`);
+  const p = j && j.page, body = p && p.revision && p.revision.body;
+  if (typeof body !== "string" || !body.trim()) return null;
+  return { url: u.href, text: body, fmt: "md", title: String(p.path || "").split("/").filter(Boolean).pop() || "" };
+}
 async function mediawiki(u, html) {
   const e = html.match(/<link[^>]+rel=["']EditURI["'][^>]+href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+api\.php[^"']*)["'][^>]+rel=["']EditURI["']/i);
   let api; try { api = new URL(e[1].replace(/&amp;/g, "&"), u); } catch { return null; }
@@ -240,6 +272,116 @@ async function fedi(u) {
   return wordpress(u);
 }
 
+const route = (u, kind) => {
+  const H = { zenn, qiita, wp: wordpress, x: xpost, threads, bsky, fedi, pixiv, gnews, yahoo, msn, canon, review };
+  return H[kind] ? H[kind](u) : page(u, false);
+};
+// クラス名 cls を持つ要素の中身(同じ名前の入れ子も数える)をすべて返す
+function byClass(html, cls) {
+  const out = [], open = new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\bclass=["'][^"']*(?<![\\w-])${cls}(?![\\w-])[^"']*["'][^>]*>`, "gi");
+  let m;
+  while ((m = open.exec(html))) {
+    const tag = m[1].toLowerCase(), re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+    re.lastIndex = open.lastIndex; let depth = 1, t;
+    while (depth && (t = re.exec(html))) depth += t[1] ? -1 : 1;
+    if (depth) break;
+    out.push(html.slice(open.lastIndex, t.index)); open.lastIndex = re.lastIndex;
+  }
+  return out;
+}
+// レビュー: Filmarks(/users/<ID>、/users/<ID>/marks/dramas・animes)、読書メーター(/users/<ID>/reviews)、
+// 映画.com(/user/<ID>/)は、ページを進めながら最新のレビューを100件まで集める。1件のレビューのページは、その1件
+const REVIEW = {
+  "filmarks.com": { cls: ["p-mark__review", "c-content-card__review"], list: /^\/users\/[^/]+(\/marks\/(dramas|animes))?\/?$/, name: "Filmarks" },
+  "bookmeter.com": { cls: ["frame__content__text"], list: /^\/users\/\d+\/reviews\/?$/, name: "読書メーター" },
+  "eiga.com": { cls: ["txt-block"], list: /^\/user\/\d+\/?/, name: "映画.com", next: true },
+};
+// 次のページ: rel="next" のリンク
+const nextOf = (html, base) => { const m = html.match(/<(?:link|a)\b[^>]*rel=["']next["'][^>]*>/i), h = m && m[0].match(/href=["']([^"']+)["']/i); try { return h ? new URL(h[1].replace(/&amp;/g, "&"), base) : null; } catch { return null; } };
+async function review(u) {
+  const R = REVIEW[u.hostname], cls = R.cls, list = R.list.test(u.pathname);
+  const out = [], seen = new Set();
+  let q = new URL(u.href);
+  for (let p = 1; q && p <= (list ? 10 : 1) && out.length < MAXP; p++) {
+    const { res } = await get(q.href, "text/html");
+    if (!res.ok) break;
+    const html = await text(res), n = out.length;
+    if (R.next) { const nx = nextOf(html, q); q = nx && nx.hostname === u.hostname ? nx : null; } else { q = new URL(u.href); q.searchParams.set("page", p + 1); }
+    for (const c of cls) for (let h of byClass(html, c)) {
+      for (const b of byClass(h, "toggle-btn")) h = h.replace(b, ""); // 映画.com のネタバレの開閉ボタン
+      const t = unhtml(h).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(); if (t.length >= 5 && !seen.has(t)) { seen.add(t); out.push(t); } }
+    if (out.length === n) break;
+  }
+  if (!out.length) throw new Fail("レビューを取得できませんでした", 422);
+  if (!list) return { url: u.href, html: wrap("", out[0].split("\n").map((l) => `<p>${esc(l)}</p>`).join("")) };
+  return { url: u.href, title: R.name + "のレビュー", posts: out.slice(0, MAXP) };
+}
+// MSN: 記事(…/ar-<ID>)の本文は画面で描画されるため、API(assets.msn.com/content/view/v1/<言語>/<ID>)から得る
+async function msn(u) {
+  const m = u.pathname.match(/^\/([a-z]{2}-[a-z]{2})\/.*\/ar-([A-Za-z0-9]+)/i);
+  if (!m) return page(u, false);
+  const j = await getJson(`https://assets.msn.com/content/view/v1/${m[1].toLowerCase()}/${m[2]}`);
+  if (!j || typeof j.body !== "string" || !j.body.trim()) throw new Fail("MSN の記事を取得できませんでした");
+  return { url: u.href, html: wrap(j.title || "", j.body) };
+}
+// SmartNews など: 中継のページは、canonical・og:url が別のサイトを指していれば、そちらを取得する
+async function canon(u) {
+  const { res, url } = await get(u.href, "text/html");
+  const html = res.ok ? await text(res) : "";
+  const m = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']/i);
+  let n = null; try { n = m && new URL(m[1].replace(/&amp;/g, "&"), url); } catch {}
+  const k = n && n.hostname !== url.hostname && kindOf(n);
+  if (k && k !== "canon") return route(n, k);
+  return page(u, false);
+}
+// Google ニュース: 記事の URL(/articles/<ID>、/rss/articles/<ID>、/read/<ID>)を元の記事の URL に直してから取得する
+async function gnews(u) {
+  const id = u.pathname.match(/^\/(?:rss\/)?(?:articles|read)\/([\w-]+)/);
+  if (!id) throw new Fail("Google ニュースは、記事のURLを入れてください", 400);
+  const { res } = await get(`https://news.google.com/rss/articles/${id[1]}`, "text/html");
+  const html = res.ok ? await text(res) : "";
+  const sg = html.match(/data-n-a-sg="([^"]+)"/), ts = html.match(/data-n-a-ts="([^"]+)"/);
+  let to = null;
+  if (sg && ts) {
+    const req = [[["Fbv4je", `["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"${id[1]}",${ts[1]},"${sg[1]}"]`]]];
+    try {
+      const r = await get("https://news.google.com/_/DotsSplashUi/data/batchexecute", "*/*", "f.req=" + encodeURIComponent(JSON.stringify(req)));
+      to = JSON.parse(JSON.parse((await text(r.res)).split("\n\n")[1])[0][2])[1];
+    } catch {}
+  }
+  let n; try { n = new URL(to); } catch { throw new Fail("Google ニュースの記事の元のURLを得られませんでした"); }
+  const k = kindOf(n);
+  if (!k || k === "gnews") throw new Fail("Google ニュースの記事の元のURLを得られませんでした");
+  return route(n, k);
+}
+// Yahoo!ニュース: ユーザーのページ(/users/<ID>)は、ページに埋め込まれた状態(__PRELOADED_STATE__)から
+// そのユーザーのコメントを、ページを進めながら100件まで集める。ピックアップ(/pickup/<ID>)は記事(/articles/<ID>)に移る
+const preloaded = (html) => { const m = html.match(/window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\})\s*<\/script>/); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } };
+function comments(o, out, seen) {
+  if (!o || typeof o !== "object") return;
+  if (Array.isArray(o)) { o.forEach((x) => comments(x, out, seen)); return; }
+  if (o.commentId && typeof o.text === "string" && !seen.has(o.commentId)) { seen.add(o.commentId); out.push(o.text); }
+  for (const k in o) if (k !== "reply") comments(o[k], out, seen);
+}
+async function yahoo(u) {
+  const user = u.pathname.match(/^\/users\/([\w-]+)\/?$/);
+  if (user) {
+    const out = [], seen = new Set();
+    for (let p = 1; p <= 10 && out.length < MAXP; p++) {
+      const { res } = await get(`https://news.yahoo.co.jp/users/${user[1]}${p > 1 ? "?page=" + p : ""}`, "text/html");
+      const st = res.ok ? preloaded(await text(res)) : null, n = out.length;
+      comments(st, out, seen);
+      if (out.length === n) break;
+    }
+    if (!out.length) throw new Fail("Yahoo!ニュースのコメントを取得できませんでした");
+    return many(u.href, "Yahoo!ニュースのコメント", out.slice(0, MAXP));
+  }
+  if (!/^\/pickup\//.test(u.pathname)) return page(u, false);
+  const { res } = await get(u.href, "text/html");
+  const m = res.ok && (await text(res)).match(/https:\/\/news\.yahoo\.co\.jp\/articles\/[0-9a-f]+/);
+  if (!m) throw new Fail("Yahoo!ニュースの記事を見つけられませんでした");
+  return page(new URL(m[0]), false);
+}
 export async function handle(req) {
   const url = new URL(req.url);
   if (req.method !== "GET") return json({ error: "GETのみ" }, 405);
@@ -248,9 +390,7 @@ export async function handle(req) {
   const kind = kindOf(u);
   if (!kind) return json({ error: "https の URL を入れてください" }, 400);
   try {
-    const H = { zenn, qiita, wp: wordpress, x: xpost, threads, bsky, fedi };
-    const r = H[kind] ? await H[kind](u) : await page(u, false);
-    return json(r);
+    return json(await route(u, kind));
   } catch (e) {
     if (e instanceof Fail) return json({ error: e.message, ...e.extra }, e.status);
     return json({ error: "取得に失敗しました" }, 502);

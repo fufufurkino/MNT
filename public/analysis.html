@@ -38,7 +38,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <li>ホスト名が <code>localhost</code>、<code>local</code>、<code>localdomain</code>、<code>internal</code>、<code>intranet</code>、<code>lan</code>、<code>home</code>、<code>corp</code>、<code>test</code>、<code>invalid</code>、<code>example</code> で終わらないこと</li>
 <li>ホスト名が英小文字・数字・<code>.</code>・<code>-</code> だけでできていること</li>
 </ul>
-<p>サーバーに Cloudflare Turnstile の秘密鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。</p>
+<p>サーバーに Cloudflare Turnstile の鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。</p>
 <p>転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。</p>
 <p><strong>サイトごとの取得方法</strong></p>
 <table>
@@ -76,6 +76,41 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>ページの HTML。使えなければ <code>https://qiita.com/api/v2/items/&lt;ID&gt;</code> の <code>title</code> と <code>rendered_body</code></td>
 </tr>
 <tr>
+<td>はてな匿名ダイアリー・小説家になろう・カクヨム・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール・ニコニコ大百科・ピクシブ百科事典</td>
+<td>ホスト名が <code>anond.hatelabo.jp</code>、<code>ncode.syosetu.com</code>・<code>novel18.syosetu.com</code>、<code>kakuyomu.jp</code>、<code>syosetu.org</code>、<code>alphapolis.co.jp</code>、<code>estar.jp</code>、<code>novelup.plus</code>、<code>uranai.nosv.org</code>、<code>dic.nicovideo.jp</code>、<code>dic.pixiv.net</code></td>
+<td>ページの HTML</td>
+</tr>
+<tr>
+<td>pixiv</td>
+<td><code>pixiv.net/novel/show.php?id=&lt;ID&gt;</code></td>
+<td><code>https://www.pixiv.net/ajax/novel/&lt;ID&gt;</code> の <code>title</code> と <code>content</code>。改ページ・ルビ(親文字を残す)・章(題を残す)・リンク(文字を残す)・画像の記法を直します</td>
+</tr>
+<tr>
+<td>Google ニュース</td>
+<td><code>news.google.com</code> の <code>/articles/&lt;ID&gt;</code>、<code>/rss/articles/&lt;ID&gt;</code>、<code>/read/&lt;ID&gt;</code></td>
+<td><code>/rss/articles/&lt;ID&gt;</code> の <code>data-n-a-sg</code>・<code>data-n-a-ts</code> を添えて <code>/_/DotsSplashUi/data/batchexecute</code> に問い合わせ、得た元の記事の URL をこの表のとおりに取得します</td>
+</tr>
+<tr>
+<td>Yahoo!ニュース・LINE NEWS・グノシー</td>
+<td>ホスト名が <code>news.yahoo.co.jp</code>、<code>news.line.me</code>、<code>gunosy.com</code></td>
+<td>ページの HTML。Yahoo!ニュースのピックアップ(<code>/pickup/&lt;ID&gt;</code>)は、ページ内の <code>/articles/&lt;ID&gt;</code> の記事を取得します。Yahoo!ニュースのユーザーのページ(<code>/users/&lt;ID&gt;</code>)は、ページの <code>window.__PRELOADED_STATE__</code> から <code>commentId</code> と <code>text</code> を持つコメント(返信を除く)を、<code>?page=</code> を進めながら100件まで集めます</td>
+</tr>
+<tr>
+<td>MSN</td>
+<td><code>www.msn.com/&lt;言語&gt;/…/ar-&lt;ID&gt;</code></td>
+<td><code>https://assets.msn.com/content/view/v1/&lt;言語&gt;/&lt;ID&gt;</code> の <code>title</code> と <code>body</code></td>
+</tr>
+<tr>
+<td>SmartNews</td>
+<td>ホスト名が <code>smartnews.com</code> または <code>*.smartnews.com</code></td>
+<td>ページの <code>canonical</code> か <code>og:url</code> が別のサイトを指していれば、その URL をこの表のとおりに取得します。そうでなければページの HTML</td>
+</tr>
+<tr>
+<td>Filmarks・映画.com・読書メーター</td>
+<td><code>filmarks.com/users/&lt;ID&gt;</code>(<code>/marks/dramas</code>・<code>/marks/animes</code> も)、<code>eiga.com/user/&lt;ID&gt;/</code>、<code>bookmeter.com/users/&lt;ID&gt;/reviews</code>、または1件のレビューのページ</td>
+<td>ページの HTML の、クラス <code>p-mark__review</code>・<code>c-content-card__review</code>(Filmarks)、<code>txt-block</code>(映画.com。ネタバレの開閉ボタン <code>toggle-btn</code> を除く)、<code>frame__content__text</code>(読書メーター)の要素の文字。ユーザーのページは、次のページ(<code>?page=</code>、映画.com は <code>rel="next"</code> のリンク)を進めながら100件まで集めます</td>
+</tr>
+<tr>
 <td>X</td>
 <td><code>x.com</code>・<code>twitter.com</code> の <code>/&lt;ユーザー&gt;/status/&lt;ID&gt;</code></td>
 <td><code>https://publish.x.com/oembed</code> の <code>html</code> の最初の <code>&lt;p&gt;</code>。プロフィールには対応しません</td>
@@ -101,24 +136,30 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>ページの <code>EditURI</code> の <code>api.php</code> に <code>action=parse</code> で <code>wgPageName</code> のページを問い合わせた <code>text</code></td>
 </tr>
 <tr>
+<td>GROWI</td>
+<td>HTML に <code>growi</code> を含むページ</td>
+<td><code>/_api/v3/page</code>(<code>pageId</code> または <code>path</code>)の <code>page.revision.body</code>(Markdown)。公開されている wiki だけ</td>
+</tr>
+<tr>
 <td>その他</td>
 <td>上記以外の公開ホスト</td>
-<td>WordPress の REST API。使えなければページの HTML(<code>generator</code> が MediaWiki なら上の方法)。<code>script</code>・<code>style</code>・<code>noscript</code>・<code>template</code>・<code>svg</code>・<code>iframe</code>・<code>object</code>・<code>embed</code> の要素と HTML のコメントは除いて返します</td>
+<td>WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。<code>script</code>(構造化データ <code>application/ld+json</code> を除く)・<code>style</code>・<code>noscript</code>・<code>template</code>・<code>svg</code>・<code>iframe</code>・<code>object</code>・<code>embed</code> の要素と HTML のコメントは除いて返します</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>
-<p>プロフィールの URL では、最新の投稿を100件まで取得します。投稿の本文からは、URL、<code>@</code> で始まるメンション、ハッシュタグ、Misskey の <code>$[…]</code> の記法(中の文字は残す)を除き、<code>:名前:</code> のカスタム絵文字を <code>⟦名前⟧</code>(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。</p>
+<p>プロフィールの URL(Yahoo!ニュース・Filmarks・映画.com・読書メーターのユーザーのページを含む)では、最新の投稿を100件まで取得します。投稿の本文からは、URL、<code>@</code> で始まるメンション、ハッシュタグ、Misskey の <code>$[…]</code> の記法(中の文字は残す)を除き、<code>:名前:</code> のカスタム絵文字を <code>⟦名前⟧</code>(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。</p>
 </li>
 <li>
-<p>ページの HTML が「使える」とは、応答が成功で、<code>text/html</code> であり、<code>&lt;article</code> を含むか <code>&lt;p</code> が5個以上あることです。</p>
+<p>ページの HTML の文字コードは、<code>Content-Type</code> の <code>charset</code>、なければ HTML の <code>meta</code> の <code>charset</code> から決めます。</p>
 </li>
+<li>ページの HTML が「使える」とは、応答が成功で、<code>text/html</code> であり、<code>&lt;article</code>、<code>"articleBody"</code>、<code>id="wikibody"</code>、<code>id="body"</code>、<code>id="page-body"</code>、<code>id="dokuwiki__content"</code> のどれかを含むか、<code>&lt;p</code> が5個以上あることです。</li>
 <li>WordPress の REST API は、URL に <code>p</code> または <code>page_id</code> の数値があれば <code>/wp-json/wp/v2/posts/&lt;ID&gt;</code> と <code>/wp-json/wp/v2/pages/&lt;ID&gt;</code> を、なければ URL の最後の区切り(<code>.html</code>・<code>.htm</code> を除く)をスラッグとして <code>/wp-json/wp/v2/posts?slug=</code> と <code>/wp-json/wp/v2/pages?slug=</code> を、この順に試します。本文(<code>content.rendered</code>)が50字を超えた最初の結果を使います。</li>
 <li>API から得た場合は、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;本文の HTML&lt;/article&gt;</code> の形に組み立てて返します。</li>
 </ul>
 <p><strong>本文の要素の切り出し</strong>(<code>public/extract.js</code>)</p>
-<p>ページの HTML から、サイトごとに次の要素だけを切り出し、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;要素の中身&lt;/article&gt;</code> の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。下の表にないサイトでは、<code>nav</code>・<code>header</code>・<code>footer</code>・<code>aside</code>・<code>form</code>・コメント欄などを除いたうえで、100字を超える <code>article</code>・<code>main</code>・<code>[role=main]</code> のうち最も長いもの、なければ <code>&lt;p&gt;</code> の字数の合計が最も多い親要素(100字以上)を本文とします。API から組み立てたものは、そのまま使います。</p>
+<p>ページの HTML から、サイトごとに次の要素だけを切り出し、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;要素の中身&lt;/article&gt;</code> の形にします。下の表にないサイトと、表の要素が見つからない場合は、<code>nav</code>・<code>header</code>・<code>footer</code>・<code>aside</code>・<code>form</code>・コメント欄などを除いたうえで、100字を超える <code>article</code>・<code>main</code>・<code>[role=main]</code> のうち最も長いもの、なければ <code>&lt;p&gt;</code> の字数の合計が最も多い親要素(100字以上)を本文とします。構造化データ(<code>application/ld+json</code>)の <code>articleBody</code> が、こうして切り出した本文より長ければ、それを改行で段落に分けて本文とします(ニュースサイトなど)。それも見つからなければ、ページの HTML をそのまま使います。本文の中の最初の <code>h1</code> がタイトルと同じなら除きます。API から組み立てたものは、そのまま使います。</p>
 <table>
 <thead>
 <tr>
@@ -158,9 +199,105 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td><code>.entry-content</code>、<code>.wp-block-post-content</code>、<code>.post-content</code>、<code>.article-body</code>、<code>.single-content</code></td>
 <td><code>h1.entry-title</code>、<code>h1.wp-block-post-title</code>、<code>.entry-title</code>、<code>h1</code></td>
 </tr>
+<tr>
+<td>はてな匿名ダイアリー</td>
+<td><code>.section</code>(<code>h3</code>・<code>.sectionfooter</code>・<code>.share-button</code>・<code>.afc</code> を除く)</td>
+<td><code>.section h3</code>(先頭の「■」を除く)</td>
+</tr>
+<tr>
+<td>小説家になろう</td>
+<td><code>.p-novel__body .js-novel-text</code>(前書き・後書きを除く)、<code>#novel_honbun</code></td>
+<td><code>.p-novel__title</code>、<code>.novel_subtitle</code></td>
+</tr>
+<tr>
+<td>カクヨム</td>
+<td><code>.widget-episodeBody</code></td>
+<td><code>.widget-episodeTitle</code></td>
+</tr>
+<tr>
+<td>ハーメルン</td>
+<td><code>#honbun</code></td>
+<td><code>#maind .ss &gt; span[style*='120%']</code></td>
+</tr>
+<tr>
+<td>アルファポリス</td>
+<td><code>.p-novel-episode__body</code>、<code>.js-novel-body</code>、<code>#novelBody</code>、<code>.novel-body</code></td>
+<td><code>.p-novel-episode__episode-title</code>、<code>.episode-title</code></td>
+</tr>
+<tr>
+<td>エブリスタ</td>
+<td><code>.content[lang='ja']</code></td>
+<td><code>h1</code></td>
+</tr>
+<tr>
+<td>ノベルアップ+</td>
+<td><code>.content</code></td>
+<td><code>.episode_title h1</code></td>
+</tr>
+<tr>
+<td>Yahoo!ニュース</td>
+<td><code>.article_body</code>、<code>[data-ual-view-type='detail']</code></td>
+<td><code>og:title</code>(末尾の「 - Yahoo!ニュース」を除く)</td>
+</tr>
+<tr>
+<td>ニコニコ大百科</td>
+<td><code>#article</code>、<code>.article</code></td>
+<td><code>h1</code></td>
+</tr>
+<tr>
+<td>ピクシブ百科事典</td>
+<td><code>#article-body</code>、<code>article</code></td>
+<td><code>h1</code></td>
+</tr>
+<tr>
+<td>ライブドアブログ(<code>*.livedoor.jp</code>・<code>*.livedoor.blog</code>・<code>*.livedoor.biz</code>・<code>*.blog.jp</code>・<code>*.doorblog.jp</code>・<code>*.ldblog.jp</code>)</td>
+<td><code>.article-body-inner</code>、<code>.article-body</code>、<code>#article-contents</code></td>
+<td><code>.article-title</code></td>
+</tr>
+<tr>
+<td>FC2ブログ(<code>*.blog.fc2.com</code>・<code>*.fc2.blog</code>)</td>
+<td><code>.entry_body</code>、<code>.entry-body</code>、<code>.entry_text</code></td>
+<td><code>.entry_header</code>、<code>.entry-title</code></td>
+</tr>
+<tr>
+<td>Seesaaブログ(<code>*.seesaa.net</code>・<code>*.sblo.jp</code>)</td>
+<td><code>.article-body</code>、<code>.blogbody</code>、<code>.text</code></td>
+<td><code>.article-title</code></td>
+</tr>
+<tr>
+<td>Blogger(<code>*.blogspot.com</code>、または <code>generator</code> が blogger のページ)</td>
+<td><code>.post-body</code>、<code>.entry-content</code></td>
+<td><code>.post-title</code>、<code>h1</code></td>
+</tr>
+<tr>
+<td>DokuWiki(<code>generator</code> が DokuWiki のページ)</td>
+<td><code>#dokuwiki__content .page</code>、<code>.dokuwiki .page</code></td>
+<td><code>.page h1</code></td>
+</tr>
+<tr>
+<td>atwiki(<code>*.atwiki.jp</code>)</td>
+<td><code>#wikibody</code></td>
+<td><code>og:title</code>、ページのタイトル</td>
+</tr>
+<tr>
+<td>Seesaa Wiki(<code>seesaawiki.jp</code>)</td>
+<td><code>#page-body .user-area</code>、<code>.user-area</code></td>
+<td><code>div.title</code></td>
+</tr>
+<tr>
+<td>WIKIWIKI(<code>wikiwiki.jp</code>)</td>
+<td><code>#content</code>、<code>#body</code></td>
+<td><code>#title h1.title</code>、<code>h1.title</code>、<code>h1</code></td>
+</tr>
+<tr>
+<td>PukiWiki(HTML に <code>PukiWiki</code> と <code>id="body"</code> を含むページ)</td>
+<td><code>#body</code></td>
+<td><code>h1.title</code>、<code>h1</code></td>
+</tr>
 </tbody>
 </table>
-<p>本文の要素の中からは、次の要素を取り除きます: <code>script</code>、<code>style</code>、<code>noscript</code>、<code>template</code>、<code>.sharedaddy</code>、<code>.sd-sharing</code>、<code>.jp-relatedposts</code>、<code>#jp-post-flair</code>、<code>.wpcnt</code>、<code>.wp-block-jetpack-sharing-buttons</code>、<code>.wp-block-jetpack-related-posts</code>、<code>.yarpp-related</code>、<code>.addtoany_share_save_container</code>、<code>.a2a_kit</code>、<code>.wp-block-buttons.share</code>、<code>.sns-share</code>、<code>.share-buttons</code>、<code>.ez-toc-container-direction</code>、<code>.adsbygoogle</code>、<code>ins.adsbygoogle</code>、<code>.table-of-contents</code>、<code>.hatena-star-container</code>、<code>.social-buttons</code>、<code>.customized-footer</code>、<code>.entry-footer</code>、<code>.hatena-module</code>、<code>.c-share-buttons</code>。</p>
+<p>本文の要素の中からは、次の要素を取り除きます: <code>script</code>、<code>style</code>、<code>noscript</code>、<code>template</code>、<code>.article-footer</code>、<code>#article-options</code>、<code>.entry_footer</code>、<code>.fc2_footer</code>、<code>.entry_state</code>、<code>.fc2button-clap</code>、<code>.relate_dl</code>、<code>.post-footer</code>、<code>.article-info</code>、<code>.sharedaddy</code>、<code>.sd-sharing</code>、<code>.jp-relatedposts</code>、<code>#jp-post-flair</code>、<code>.wpcnt</code>、<code>.wp-block-jetpack-sharing-buttons</code>、<code>.wp-block-jetpack-related-posts</code>、<code>.yarpp-related</code>、<code>.addtoany_share_save_container</code>、<code>.a2a_kit</code>、<code>.wp-block-buttons.share</code>、<code>.sns-share</code>、<code>.share-buttons</code>、<code>.ez-toc-container-direction</code>、<code>.adsbygoogle</code>、<code>ins.adsbygoogle</code>、<code>.table-of-contents</code>、<code>.hatena-star-container</code>、<code>.social-buttons</code>、<code>.customized-footer</code>、<code>.entry-footer</code>、<code>.hatena-module</code>、<code>.c-share-buttons</code>。</p>
+<p>atwiki・Seesaa Wiki・WIKIWIKI・PukiWiki・DokuWiki では、見出しの記号、目次、ページ内の移動リンク、編集ボタン(<code>a.anchor_super</code>、<code>.contents</code>、<code>.jumpmenu</code>、<code>#dw__toc</code>、<code>.secedit</code>)も取り除きます。</p>
 <p>MediaWiki から得た本文からは、上の要素に加えて、脚注、表、目次、図、ナビゲーション、情報ボックス、編集リンクなど(<code>sup.reference</code>、<code>.reference</code>、<code>.mw-references-wrap</code>、<code>ol.references</code>、<code>.reflist</code>、<code>.navbox</code>、<code>.vertical-navbox</code>、<code>.infobox</code>、<code>.sidebar</code>、<code>.toc</code>、<code>#toc</code>、<code>.thumb</code>、<code>figure</code>、<code>table</code>、<code>.hatnote</code>、<code>.ambox</code>、<code>.mw-editsection</code>、<code>.noprint</code>、<code>.metadata</code>、<code>.mw-empty-elt</code>、<code>style</code>、<code>.mw-kartographer-maplink</code>、<code>.gallery</code>)を取り除きます。</p>
 <h2>2. 本文の取り出し</h2>
 <p>文章を、段落・見出し・画像などの「ブロック」の並びに分け、段落のブロックだけを本文にします。</p>

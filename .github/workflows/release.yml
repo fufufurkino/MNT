@@ -1,8 +1,7 @@
 # 版のタグと GitHub Releases を作る。
-# main に push されたとき、package.json の版のタグがまだなければ、その版の番号を書き込んだコミット
-# (package.json の version がその値になった最初のコミット)でテストを通したうえで、そのコミットに
-# タグ v<版> を付け、CHANGELOG.md のその版の項目を本文にして Releases を作る。
-# タグがすでにあれば何もしない。過去のコミットに付けるときは、手動実行で版とコミットを指定する。
+# main に push されたとき、テストを通したうえで、そのコミットに package.json の版のタグ v<版> を付け、
+# CHANGELOG.md のその版の項目を本文にして Releases を作る。タグがすでにあれば(同じ日の上書き)、
+# タグをそのコミットに移し、Releases の本文を更新する。過去のコミットに付けるときは、手動実行で版とコミットを指定する。
 name: release
 
 on:
@@ -39,29 +38,21 @@ jobs:
           VER="${{ inputs.version }}"
           if [ -z "$VER" ]; then VER=$(node -p "require('./package.json').version"); fi
           SHA=$(git rev-parse HEAD)
-          if [ -z "${{ inputs.ref }}" ]; then
-            # 版の番号を書き込んだコミットにタグを付ける(後から文書だけを直したコミットには付けない)
-            FIRST=$(git log --reverse --format=%H -G"\"version\": \"$VER\"" -- package.json | head -1)
-            if [ -n "$FIRST" ]; then SHA=$FIRST; git checkout -q "$SHA"; fi
-          fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "v$VER → $SHA"
           if git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "v$VER はすでにあります。何もしません。"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-node@v4
-        if: steps.v.outputs.exists == 'false'
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: テスト
-        if: steps.v.outputs.exists == 'false'
         run: |
           npm ci
           npm run verify:version
@@ -70,7 +61,6 @@ jobs:
           npm run verify:fetch
 
       - name: 本文を CHANGELOG.md から取り出す
-        if: steps.v.outputs.exists == 'false'
         run: |
           git fetch origin main --depth=1
           git show origin/main:CHANGELOG.md > /tmp/CHANGELOG.md
@@ -82,11 +72,14 @@ jobs:
           cat /tmp/notes.md
 
       - name: タグと Releases を作る
-        if: steps.v.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ steps.v.outputs.version }}" \
-            --target "${{ steps.v.outputs.sha }}" \
-            --title "v${{ steps.v.outputs.version }}" \
-            --notes-file /tmp/notes.md
+          V="v${{ steps.v.outputs.version }}"
+          if [ "${{ steps.v.outputs.exists }}" = "true" ]; then
+            git tag -f "$V" "${{ steps.v.outputs.sha }}"
+            git push -f origin "refs/tags/$V"
+            gh release edit "$V" --notes-file /tmp/notes.md
+          else
+            gh release create "$V" --target "${{ steps.v.outputs.sha }}" --title "$V" --notes-file /tmp/notes.md
+          fi

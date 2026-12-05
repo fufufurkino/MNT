@@ -41,6 +41,41 @@ mock([[/wp-json/, "x", "text/plain", 404], [/other\.example\.jp/, `<html><body><
 r = await call("https://other.example.jp/a"); eq("一般のサイト", r.s, 200);
 mock([[/wp-json/, "x", "text/plain", 404], [/other\.example\.jp/, `<html><body><script>var x=1</script><!-- c --><article>${P}</article></body></html>`]]);
 r = await call("https://other.example.jp/a"); eq("スクリプトは返さない", /<script|<!--/.test(r.j.html), false);
+mock([[/wp-json/, "x", "text/plain", 404], [/news\.example\.jp/, `<html><head><script type="application/ld+json">{"@type":"NewsArticle","articleBody":"記事の本文"}</script><script>x()</script></head><body><div id="app"></div></body></html>`]]);
+r = await call("https://news.example.jp/a/1"); eq("構造化データだけのページ", r.s, 200); eq("構造化データは残す", /ld\+json/.test(r.j.html) && !/x\(\)/.test(r.j.html), true);
+// wiki: <p> が少なくても本文の要素があれば受け付ける。EUC-JP のページは meta charset で読む
+mock([[/wp-json/, "x", "text/plain", 404], [/atwiki\.jp/, `<html><body><div id="wikibody"><ul><li>項目</li></ul></div></body></html>`]]);
+r = await call("https://w.atwiki.jp/x/pages/1.html"); eq("atwiki", r.s, 200);
+{ const euc = new Uint8Array([...Buffer.from('<html><head><meta charset="EUC-JP"></head><body><div id="page-body">'), 0xa4, 0xa2, ...Buffer.from("</div></body></html>")]);
+  globalThis.fetch = async (href) => { globalThis.LOG.push(href); return /wp-json/.test(href) ? new Response("x", { status: 404 }) : new Response(euc, { headers: { "content-type": "text/html" } }); };
+  r = await call("https://seesaawiki.jp/x/d/a"); eq("EUC-JP", r.s, 200); eq("EUC-JP text", /あ/.test(r.j.html), true); }
+// pixiv 小説: API。記法を直す
+mock([[/ajax\/novel\/123/, { error: false, body: { title: "題", content: "[chapter:一章]\n[[rb:漢字 > かんじ]]の本文。[newpage]次。[pixivimage:1]" } }, "application/json"]]);
+r = await call("https://www.pixiv.net/novel/show.php?id=123"); eq("pixiv", r.s, 200); eq("pixiv text", r.j.text, "一章\n漢字の本文。\n次。"); eq("pixiv title", r.j.title, "題");
+mock([]); eq("pixiv 小説以外", (await call("https://www.pixiv.net/artworks/1")).s, 400);
+// Google ニュース: 元の記事の URL に直す。Yahoo!ニュースのピックアップは記事へ移る
+mock([[/rss\/articles\/CBMiAB/, `<c-wiz><div jscontroller="x" data-n-a-sg="SIG" data-n-a-ts="123"></div></c-wiz>`], [/batchexecute/, `)]}'\n\n[["wrb.fr","Fbv4je","[\\"garturlreq\\",\\"https://www.example.jp/news/1\\"]",null,null,null,"generic"]]\n\n`, "application/json"], [/wp-json/, "x", "text/plain", 404], [/www\.example\.jp\/news\/1/, `<html><body><article>${P}</article></body></html>`]]);
+r = await call("https://news.google.com/rss/articles/CBMiAB?oc=5"); eq("Google ニュース", r.s, 200); eq("Google ニュース 元のURL", r.j.url, "https://www.example.jp/news/1"); eq("Google ニュース 送信", LOG.some((x) => /batchexecute/.test(x)), true);
+mock([[/pickup\/1/, `<html><body><a href="https://news.yahoo.co.jp/articles/abc123">記事</a></body></html>`], [/articles\/abc123/, `<html><body><article>${P}</article></body></html>`]]);
+r = await call("https://news.yahoo.co.jp/pickup/1"); eq("Yahoo ピックアップ", r.s, 200); eq("Yahoo 記事へ", r.j.url, "https://news.yahoo.co.jp/articles/abc123");
+// Yahoo!ニュースのユーザーのコメント、MSN、SmartNews の中継
+{ const st = JSON.stringify({ userCommentList: [{ commentId: "c1", text: "一つ目のコメントです。", reply: { list: [{ commentId: "r1", text: "返信は含めない" }] } }, { commentId: "c2", text: "二つ目のコメントです。" }] });
+  mock([[/news\.yahoo\.co\.jp\/users\/PP1/, `<html><script>window.__PRELOADED_STATE__ = ${st}</script></html>`]]);
+  r = await call("https://news.yahoo.co.jp/users/PP1"); eq("Yahoo コメント", r.s, 200); eq("Yahoo コメント 件数", r.j.posts && r.j.posts.join("|"), "一つ目のコメントです。|二つ目のコメントです。"); }
+mock([[/assets\.msn\.com\/content\/view\/v1\/ja-jp\/AA1xYz/, { title: "MSN題", body: "<p>本文</p>" }, "application/json"]]);
+r = await call("https://www.msn.com/ja-jp/news/national/title/ar-AA1xYz"); eq("MSN", r.s, 200); eq("MSN html", /<h1>MSN題<\/h1><p>本文<\/p>/.test(r.j.html), true);
+mock([[/smartnews\.com/, `<html><head><link rel="canonical" href="https://www.example.jp/news/9"></head><body></body></html>`], [/wp-json/, "x", "text/plain", 404], [/www\.example\.jp\/news\/9/, `<html><body><article>${P}</article></body></html>`]]);
+r = await call("https://www.smartnews.com/news/article/abc"); eq("SmartNews", r.s, 200); eq("SmartNews 元記事", r.j.url, "https://www.example.jp/news/9");
+// レビュー: Filmarks・読書メーターのユーザーのページ(ページを進める)と1件のページ
+mock([[/filmarks\.com\/users\/abc\?page=2/, `<div class="p-mark"><div class="p-mark__review">二ページ目のレビューです。</div></div>`], [/filmarks\.com\/users\/abc\?page=3/, `<html></html>`], [/filmarks\.com\/users\/abc/, `<div class="p-mark"><div class="p-mark__review">一つ目の<br>レビュー<div class="x">入れ子</div>です。</div></div><div class="p-mark__review-x">違う</div>`]]);
+r = await call("https://filmarks.com/users/abc"); eq("Filmarks", r.s, 200); eq("Filmarks 本文", r.j.posts && r.j.posts.join("|"), "一つ目の\nレビュー入れ子です。|二ページ目のレビューです。");
+mock([[/bookmeter\.com\/reviews\/9/, `<div class="frame__content__text">読書メーターの感想です。</div>`]]);
+r = await call("https://bookmeter.com/reviews/9"); eq("読書メーター 1件", r.s, 200); eq("読書メーター 本文", /感想です/.test(r.j.html), true);
+mock([[/eiga\.com\/user\/5\/review\/2\//, `<div class="user-review"><div class="txt-block">二つ目の映画評です。</div></div>`], [/eiga\.com\/user\/5\//, `<link rel="next" href="/user/5/review/2/"><div class="user-review"><div class="txt-block"><div class="toggle-btn">ネタバレ! クリックして本文を読む</div>一つ目の映画評です。</div></div>`]]);
+r = await call("https://eiga.com/user/5/"); eq("映画.com", r.s, 200); eq("映画.com 本文", r.j.posts && r.j.posts.join("|"), "一つ目の映画評です。|二つ目の映画評です。");
+// GROWI: API から Markdown
+mock([[/wp-json/, "x", "text/plain", 404], [/_api\/v3\/page\?path=%2Fdocs%2F%E6%89%8B%E9%A0%86/, { page: { path: "/docs/手順", revision: { body: "# 手順\n\n本文です。" } } }, "application/json"], [/growi\.example\.jp/, `<html><body><div id="__next"></div><script id="__NEXT_DATA__">{"growi":1}</script></body></html>`]]);
+r = await call("https://growi.example.jp/docs/%E6%89%8B%E9%A0%86"); eq("GROWI", r.s, 200); eq("GROWI md", r.j.text, "# 手順\n\n本文です。"); eq("GROWI fmt", r.j.fmt, "md"); eq("GROWI title", r.j.title, "手順");
 // X: oEmbed。URL・メンション・ハッシュタグ・画像リンクを除く
 const J = "application/json";
 mock([[/publish\.x\.com\/oembed/, { html: '<blockquote class="twitter-tweet"><p lang="ja" dir="ltr">今日は晴れ。<a href="https://t.co/a">https://t.co/a</a> @bob さんと <a href="#">#散歩</a> pic.twitter.com/xyz</p>&mdash; A (@alice) <a href="#">Dec 1</a></blockquote>' }, J]]);
@@ -74,7 +109,7 @@ r = await call("https://wiki.example.jp/wiki/記事名"); eq("mediawiki", r.s, 2
 globalThis.fetch = async () => new Response(null, { status: 302, headers: { location: "https://127.0.0.1/x" } });
 r = await call("https://note.com/u/n/abc"); eq("内部への転送", r.s, 502);
 // 人間の確認: 秘密鍵がなければ素通り。あれば、確認の結果から作った Cookie だけを通す
-const ENV = { TURNSTILE_SECRET: "s" }, rq = (c) => new Request("https://mnt.example.jp/api/fetch?url=x", { headers: c ? { cookie: c } : {} });
+const ENV = { TURNSTILE_SECRET: "s", TURNSTILE_SITEKEY: "k" }, rq = (c) => new Request("https://mnt.example.jp/api/fetch?url=x", { headers: c ? { cookie: c } : {} });
 eq("確認なし(鍵なし)", await human(rq(), {}), true);
 eq("確認なし(鍵あり)", await human(rq(), ENV), false);
 globalThis.fetch = async () => new Response(JSON.stringify({ success: true, hostname: "mnt.example.jp" }), { headers: { "content-type": "application/json" } });

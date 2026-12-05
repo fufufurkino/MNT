@@ -1,4 +1,4 @@
-// 人間の確認(Cloudflare Turnstile)。環境変数 TURNSTILE_SECRET があるときだけ、/api/fetch に確認済みの印(30分有効)を求める。
+// 人間の確認(Cloudflare Turnstile)。環境変数 TURNSTILE_SECRET と TURNSTILE_SITEKEY があるときだけ、/api/fetch に確認済みの印(30分有効)を求める。
 // 印は、有効期限とその HMAC だけを入れた Cookie。サーバーには何も記録しない。
 const enc = new TextEncoder(), TTL = 1800;
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...h } });
@@ -7,15 +7,16 @@ async function sign(secret, msg) {
   const s = new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
   return btoa(String.fromCharCode(...s)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+const on = (env) => !!(env && env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY);
 export async function human(req, env) {
-  if (!env || !env.TURNSTILE_SECRET) return true;
+  if (!on(env)) return true;
   const c = (req.headers.get("cookie") || "").match(/(?:^|;\s*)mnt_h=(\d+)\.([\w-]+)/);
   if (!c || +c[1] < Date.now() / 1000) return false;
   return (await sign(env.TURNSTILE_SECRET, c[1])) === c[2];
 }
 export async function verify(req, env) {
   if (req.method !== "POST") return json({ error: "POSTのみ" }, 405);
-  if (!env || !env.TURNSTILE_SECRET) return json({ ok: true });
+  if (!on(env)) return json({ ok: true });
   let token = ""; try { token = String((await req.json()).token || ""); } catch {}
   if (!token) return json({ error: "確認の結果がありません" }, 400);
   let j = {};

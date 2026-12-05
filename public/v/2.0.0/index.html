@@ -54,7 +54,7 @@ details.rs{margin:1.1rem 0 .3rem}details.rs>summary{cursor:pointer;font-weight:7
 .chip{cursor:grab}.chip b.open{cursor:pointer}
 .udc>summary{cursor:pointer}.udr{display:grid;grid-template-columns:1fr 1fr 7rem 1.2rem;gap:.4rem;align-items:center;font-size:.9rem;margin:.15rem 0}.udr a{color:var(--dim);cursor:pointer}
 .udc .prow input,.udc .prow select{min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
-#sites table{border-collapse:collapse;width:100%;margin-top:.4rem}#sites td,#sites th{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:left;vertical-align:top}
+#sites table{border-collapse:collapse;width:100%;margin-top:.4rem}#sites td,#sites th{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:left;vertical-align:top}#sites td:first-child{white-space:nowrap}
 dialog#viewer,dialog#hist,dialog#sites,dialog#human{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
 .vh{display:flex;align-items:center;gap:.5rem}.vh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vmove{font:inherit;border:1px solid var(--line);border-radius:6px}
 .grp>summary{grid-template-columns:1fr auto}.nl{text-align:right}.gb{border-color:#b9c9de}
@@ -62,7 +62,7 @@ dialog#viewer,dialog#hist,dialog#sites,dialog#human{width:min(680px,94vw);max-he
 .fab{position:fixed;right:1rem;bottom:1rem;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;z-index:40}
 .fab>button{width:2.9rem;height:2.9rem;border-radius:50%;padding:0;font-size:1.15rem;box-shadow:0 2px 8px rgba(0,0,0,.18);background:#fff}.fab>#fmb{background:var(--blue);border-color:var(--blue);color:#fff}
 #fmenu{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:.4rem 0;max-height:70vh;overflow:auto;min-width:12rem;max-width:80vw}
-#fmenu a{display:block;padding:.35rem 1rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fmenu a:hover{background:var(--bg);text-decoration:none}#fmenu a.sub{padding-left:2rem;font-size:.9rem}#fmenu .mh{padding:.35rem 1rem;color:var(--dim);font-size:.85rem}
+#fmenu a{display:block;padding:.35rem 1rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fmenu a:hover{background:var(--bg);text-decoration:none}
 dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin-top:.4rem}
 .rel{font-size:.78rem}
 .memo{width:100%;font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem;margin-top:.4rem}.gmemo{display:block;font-size:.82rem;white-space:pre-wrap}
@@ -84,11 +84,16 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
 </section>
 <dialog id="human"><div class="vh"><h2>確認</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div><div class="hbox" style="margin-top:.6rem;min-height:70px"></div></dialog>
 <dialog id="sites"><div class="vh"><h2>対応サイト</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div>
- <table class="small"><tr><th>サイト</th><th>URL</th></tr>
- <tr><td>note・Ameba・はてなブログ・Zenn・Qiita・WordPress・MediaWiki</td><td>記事</td></tr>
- <tr><td>Bluesky・Mastodon・Misskey</td><td>投稿・プロフィール(最新100件)</td></tr>
+ <table class="small"><tr><th>種類</th><th>サイト</th><th>URL</th></tr>
+ <tr><td>ブログ</td><td>note・Ameba・はてなブログ・はてな匿名ダイアリー・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・Zenn・Qiita・WordPress</td><td>記事</td></tr>
+ <tr><td rowspan="2">SNS</td><td>Bluesky・Mastodon・Misskey</td><td>投稿・プロフィール(最新100件を自動読み込み)</td></tr>
  <tr><td>X・Threads</td><td>投稿</td></tr>
- <tr><td>その他のサイト</td><td>記事</td></tr></table></dialog>
+ <tr><td>Wiki・百科事典</td><td>ニコニコ大百科・ピクシブ百科事典・MediaWiki・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki・GROWI</td><td>ページ</td></tr>
+ <tr><td>小説投稿サイト</td><td>小説家になろう・カクヨム・pixiv・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール</td><td>話</td></tr>
+ <tr><td rowspan="2">ニュース</td><td>Google ニュース・Yahoo!ニュース・LINE NEWS・MSN・SmartNews・グノシー・ニュースサイト</td><td>記事</td></tr>
+ <tr><td>Yahoo!ニュースのコメント</td><td>ユーザー(最新100件を自動読み込み)</td></tr>
+ <tr><td>レビュー</td><td>Filmarks・映画.com・読書メーター</td><td>レビュー・ユーザー(最新100件を自動読み込み)</td></tr>
+ <tr><td>その他</td><td>上記以外のサイト</td><td>本文らしい箇所を検出</td></tr></table></dialog>
 <dialog id="hist"><div class="vh"><h2>履歴</h2><span style="flex:1"></span><button type="button" class="x hclose" title="閉じる">✕</button></div><div class="hl"></div></dialog>
 <dialog id="viewer"><div class="vh"><h2></h2><select class="vmove small" aria-label="移動"></select><button type="button" class="sm vre" hidden>再取得</button><button type="button" class="sm vedit">編集</button><button type="button" class="sm vsave" hidden>保存</button><button type="button" class="sm vcopy">コピー</button><button type="button" class="x vclose" title="閉じる">✕</button></div><input class="memo vmemo" placeholder="備考" aria-label="文章の備考"><span class="vst dim small"></span><pre></pre><textarea hidden aria-label="本文"></textarea></dialog>
 
@@ -253,26 +258,26 @@ async function addFiles(o,files){let n=0,bad=[],olds=[];
 const bundle=P=>{const out=[];let cur=[],n=0;for(const p of [...P].reverse()){cur.push(p);n+=p.replace(/\s/g,'').length;if(n>=300){out.push(cur.join('\n'));cur=[];n=0}}if(n>=50)out.push(cur.join('\n'));return out};
 /* 人間の確認(Cloudflare Turnstile)。サーバーが求めたときだけ出し、確認できたら取り直す */
 let TS=null;
-function humanCheck(){const key=window.MNT_TURNSTILE;if(!key)return Promise.resolve(false);
+function humanCheck(key){if(!key)return Promise.resolve(false);
  const load=()=>window.turnstile?Promise.resolve():TS||(TS=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=ok;sc.onerror=ng;document.head.appendChild(sc)}));
  return load().then(()=>new Promise(res=>{const d=$('#human'),box=d.querySelector('.hbox');box.innerHTML='';d.showModal();let done=false;const end=v=>{if(done)return;done=true;d.close();res(v)};
   d.onclose=()=>end(false);
   turnstile.render(box,{sitekey:key,callback:async t=>{try{const r=await fetch('/api/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:t})});end(r.ok)}catch(e){end(false)}},'error-callback':()=>end(false)})}),()=>false)}
 async function apiFetch(u){const q=()=>fetch('/api/fetch?url='+encodeURIComponent(u));let r=await q();
- if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.human&&await humanCheck())r=await q()}return r}
+ if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.human&&await humanCheck(j.sitekey))r=await q()}return r}
 async function addUrls(o,urls,st){const bad=[];let n=0;
  for(let i=0;i<urls.length;i++){st.textContent='取得中… '+(i+1)+'/'+urls.length;
-  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts)){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
+  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts||j.text)){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
    if(j.posts){bundle(j.posts).forEach((t,k)=>{if(addItem(o,{name:(j.title||'投稿')+' '+(k+1),text:t,fmt:'plain',url:urls[i],part:k+1}))n++});continue}
-   if(addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
+   if(j.text!=null?addItem(o,{name:j.title,text:j.text,fmt:j.fmt||'plain',url:urls[i]}):addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
  chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.join('\n'))}
 /* 版の違いで読み込めない保存ファイルは、URL から取った文章なら取り直す */
 const allUrl=A=>!!A&&A.length>0&&A.every(r=>r&&r.url);
 async function fetchText(r,cache){let j=cache.get(r.url);if(!j){const q=await apiFetch(r.url);j=await q.json();if(!q.ok)throw new Error(j.error||'失敗');cache.set(r.url,j)}
- return r.part?(j.posts?bundle(j.posts)[r.part-1]:null):j.html?MNTExtract(j.url||r.url,j.html):null}
+ return r.part?{t:j.posts?bundle(j.posts)[r.part-1]:null,fmt:'plain'}:j.text!=null?{t:j.text,fmt:j.fmt||'plain'}:{t:j.html?MNTExtract(j.url||r.url,j.html):null,fmt:'html'}}
 async function refetch(o,recs,cache){const bad=[];let n=0,chg=0;
- for(const r of recs){try{const t=await fetchText(r,cache);
-  if(!t||!addItem(o,{name:r.name,short:r.short,text:t,fmt:r.part?'plain':'html',url:r.url,part:r.part})){bad.push(r.url);continue}
+ for(const r of recs){try{const{t,fmt}=await fetchText(r,cache);
+  if(!t||!addItem(o,{name:r.name,short:r.short,text:t,fmt,url:r.url,part:r.part})){bad.push(r.url);continue}
   const x=o.items[o.items.length-1];x.memo=r.memo||'';await x.hashP;if(r.hash&&x.hash!==r.hash)chg++;n++}catch(e){bad.push(r.url)}}
  chips(o);return{n,bad,chg}}
 function refetchMsg(res){const bad=res.flatMap(r=>r.bad),chg=res.reduce((a,r)=>a+r.chg,0),m=[];
@@ -326,9 +331,9 @@ function viewer(o,i){const x=o.items[i];if(!x)return;const v=$('#viewer'),pre=v.
  v.querySelector('.vcopy').hidden=body==null;v.querySelector('.vre').hidden=body!=null||!x.url;v.querySelector('.vedit').hidden=body==null;v.querySelector('.vsave').hidden=true;
  /* 編集: 入力したとおりの形(テキスト・HTML・Markdown)で直す */
  v.querySelector('.vedit').onclick=()=>{ta.value=x.text;ta.hidden=false;pre.hidden=true;v.querySelector('.vedit').hidden=true;v.querySelector('.vsave').hidden=false;v.querySelector('.vst').textContent='';ta.focus()};
- v.querySelector('.vre').onclick=async()=>{const st=v.querySelector('.vst');st.textContent='取得中…';let t=null;try{t=await fetchText(x,new Map())}catch(e){}
-  const art=t&&Stylo.parseArticle(t,{format:x.part?'plain':'html'}),b=art?Stylo.norm(art.body):'';if(!b.length){st.textContent='取得できませんでした';return}
-  const old=x.hash;x.text=t;x.fmt=x.part?'plain':'html';x.len=b.length;x.head=b.slice(0,10);x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);await x.hashP;chips(o);dirty();
+ v.querySelector('.vre').onclick=async()=>{const st=v.querySelector('.vst');st.textContent='取得中…';let t=null,fmt='html';try{({t,fmt}=await fetchText(x,new Map()))}catch(e){}
+  const art=t&&Stylo.parseArticle(t,{format:fmt}),b=art?Stylo.norm(art.body):'';if(!b.length){st.textContent='取得できませんでした';return}
+  const old=x.hash;x.text=t;x.fmt=fmt;x.len=b.length;x.head=b.slice(0,10);x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);await x.hashP;chips(o);dirty();
   body=bodyOf();pre.textContent=body;v.querySelector('.vre').hidden=true;v.querySelector('.vcopy').hidden=false;v.querySelector('.vedit').hidden=false;st.textContent=old&&old!==x.hash?'取得しました(保存時と本文が違います)':'取得しました'};
  v.querySelector('.vsave').onclick=()=>{const t=ta.value,art=Stylo.parseArticle(t,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}),b=Stylo.norm(art.body);if(!b.length){v.querySelector('.vst').textContent='本文を読み取れませんでした';return}
   if(t!==x.text){x.text=t;x.len=b.length;x.head=b.slice(0,10);x.hash=null;x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);chips(o);dirty()}
@@ -342,14 +347,14 @@ $('#addG').onclick=()=>newGroup();
 /* ---------- メニューと、一番上へ ---------- */
 const go=el=>{if(!el)return;if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})};
 function menuItems(){const out=!$('#outS').hidden,L=LAST,a=[];
- if(!out){a.push({h:'群'});GS.forEach(g=>a.push({t:gLabel(g),sub:1,f:()=>go(g.el)}));
+ if(!out){a.push({t:'群',kids:GS.map(g=>({t:gLabel(g),f:()=>go(g.el)}))});
   a.push({t:'ユーザー辞書',f:()=>go($('#ud'))},{t:'分析',f:()=>go($('#run').parentNode)},{t:'結果の読み込み',f:()=>$('#zipin').click()},{t:'履歴',f:hShow})}
- else if(L){a.push({h:'群'});const ks=[...document.querySelectorAll('#res details.grp')].map(d=>+d.dataset.k);ks.forEach(k=>a.push({t:gname(L.GL[k]),sub:1,f:()=>go(document.querySelector(`#res details.grp[data-k="${k}"]`))}));
+ else if(L){const ks=[...document.querySelectorAll('#res details.grp')].map(d=>+d.dataset.k);a.push({t:'群',kids:ks.map(k=>({t:gname(L.GL[k]),f:()=>go(document.querySelector(`#res details.grp[data-k="${k}"]`))}))});
   [['s-mat',UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ'],['s-sc','散布図'],['s-dn','樹形図'],['s-wc','ワードクラウド'],['s-cn','共起ネットワーク']].forEach(([id,t])=>{const el=document.getElementById(id);if(el)a.push({t,f:()=>go(el)})})}
  return a}
-$('#fmb').onclick=e=>{e.stopPropagation();const m=$('#fmenu');if(!m.hidden){m.hidden=true;return}const it=menuItems();
- m.innerHTML=it.map((x,i)=>x.h?`<div class="mh">${ESC(x.h)}</div>`:`<a data-m="${i}" class="${x.sub?'sub':''}">${ESC(x.t)}</a>`).join('');
- m.onclick=ev=>{const a=ev.target.closest('a[data-m]');if(!a)return;m.hidden=true;it[+a.dataset.m].f()};m.hidden=false};
+function menuShow(it){const m=$('#fmenu');m.innerHTML=it.map((x,i)=>`<a data-m="${i}">${ESC(x.t)}${x.kids?' ›':''}</a>`).join('');
+ m.onclick=ev=>{ev.stopPropagation();const a=ev.target.closest('a[data-m]');if(!a)return;const x=it[+a.dataset.m];if(x.kids){menuShow(x.kids);return}m.hidden=true;x.f()};m.hidden=false}
+$('#fmb').onclick=e=>{e.stopPropagation();const m=$('#fmenu');if(!m.hidden){m.hidden=true;return}menuShow(menuItems())};
 document.addEventListener('click',e=>{if(!e.target.closest('.fab'))$('#fmenu').hidden=true});
 $('#ftop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 $('#zipin').onchange=async()=>{const f=$('#zipin').files[0];$('#zipin').value='';if(f)await addZip(f)};

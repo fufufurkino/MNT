@@ -3,5 +3,3 @@ window.MNT_LINKS = {
   github: "https://github.com/fufufurkino/MNT",
   site: "https://mnt.fufufurkino.workers.dev"
 };
-// Cloudflare Turnstile のサイトキー。サーバーに TURNSTILE_SECRET を設定したときに書きます。空なら確認を出しません。
-window.MNT_TURNSTILE = "";

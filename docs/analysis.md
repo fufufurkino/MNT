@@ -39,7 +39,7 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML(プ�
 - ホスト名が `localhost`、`local`、`localdomain`、`internal`、`intranet`、`lan`、`home`、`corp`、`test`、`invalid`、`example` で終わらないこと
 - ホスト名が英小文字・数字・`.`・`-` だけでできていること
 
-サーバーに Cloudflare Turnstile の秘密鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。
+サーバーに Cloudflare Turnstile の鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。
 
 転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。
 
@@ -52,22 +52,31 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML(プ�
 | はてなブログ | ホスト名が `*.hatenablog.com`、`*.hatenablog.jp`、`*.hateblo.jp`、`*.hatenadiary.jp`、`*.hatenadiary.com`、`*.hatenadiary.org` | ページの HTML |
 | Zenn | `zenn.dev/<ユーザー>/articles/<スラッグ>` | ページの HTML。使えなければ `https://zenn.dev/api/articles/<スラッグ>` の `title` と `body_html` |
 | Qiita | `qiita.com/<ユーザー>/items/<16進のID>` | ページの HTML。使えなければ `https://qiita.com/api/v2/items/<ID>` の `title` と `rendered_body` |
+| はてな匿名ダイアリー・小説家になろう・カクヨム・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール・ニコニコ大百科・ピクシブ百科事典 | ホスト名が `anond.hatelabo.jp`、`ncode.syosetu.com`・`novel18.syosetu.com`、`kakuyomu.jp`、`syosetu.org`、`alphapolis.co.jp`、`estar.jp`、`novelup.plus`、`uranai.nosv.org`、`dic.nicovideo.jp`、`dic.pixiv.net` | ページの HTML |
+| pixiv | `pixiv.net/novel/show.php?id=<ID>` | `https://www.pixiv.net/ajax/novel/<ID>` の `title` と `content`。改ページ・ルビ(親文字を残す)・章(題を残す)・リンク(文字を残す)・画像の記法を直します |
+| Google ニュース | `news.google.com` の `/articles/<ID>`、`/rss/articles/<ID>`、`/read/<ID>` | `/rss/articles/<ID>` の `data-n-a-sg`・`data-n-a-ts` を添えて `/_/DotsSplashUi/data/batchexecute` に問い合わせ、得た元の記事の URL をこの表のとおりに取得します |
+| Yahoo!ニュース・LINE NEWS・グノシー | ホスト名が `news.yahoo.co.jp`、`news.line.me`、`gunosy.com` | ページの HTML。Yahoo!ニュースのピックアップ(`/pickup/<ID>`)は、ページ内の `/articles/<ID>` の記事を取得します。Yahoo!ニュースのユーザーのページ(`/users/<ID>`)は、ページの `window.__PRELOADED_STATE__` から `commentId` と `text` を持つコメント(返信を除く)を、`?page=` を進めながら100件まで集めます |
+| MSN | `www.msn.com/<言語>/…/ar-<ID>` | `https://assets.msn.com/content/view/v1/<言語>/<ID>` の `title` と `body` |
+| SmartNews | ホスト名が `smartnews.com` または `*.smartnews.com` | ページの `canonical` か `og:url` が別のサイトを指していれば、その URL をこの表のとおりに取得します。そうでなければページの HTML |
+| Filmarks・映画.com・読書メーター | `filmarks.com/users/<ID>`(`/marks/dramas`・`/marks/animes` も)、`eiga.com/user/<ID>/`、`bookmeter.com/users/<ID>/reviews`、または1件のレビューのページ | ページの HTML の、クラス `p-mark__review`・`c-content-card__review`(Filmarks)、`txt-block`(映画.com。ネタバレの開閉ボタン `toggle-btn` を除く)、`frame__content__text`(読書メーター)の要素の文字。ユーザーのページは、次のページ(`?page=`、映画.com は `rel="next"` のリンク)を進めながら100件まで集めます |
 | X | `x.com`・`twitter.com` の `/<ユーザー>/status/<ID>` | `https://publish.x.com/oembed` の `html` の最初の `<p>`。プロフィールには対応しません |
 | Threads | `threads.com`・`threads.net` の `/@<ユーザー>/post/<ID>` | ページの `og:description`。なければ `https://graph.threads.net/v1.0/oembed` の `html`(リンクを除く)。プロフィールには対応しません |
 | Bluesky | `bsky.app/profile/<ハンドル>/post/<ID>`、`bsky.app/profile/<ハンドル>` | `https://public.api.bsky.app` の `getPostThread`(投稿)、`getAuthorFeed`(プロフィール。`posts_no_replies`、再投稿を除く) |
 | Mastodon・Misskey など | パスが `/@<ユーザー>`、`/@<ユーザー>/<ID>`、`/notes/<ID>`、`/users/<ユーザー>`、`/users/<ユーザー>/statuses/<ID>` | `/.well-known/nodeinfo` のソフト名で判断し、Mastodon 系は `/api/v1/statuses/<ID>`、`/api/v1/accounts/lookup` と `/api/v1/accounts/<ID>/statuses`(返信・再投稿を除く)、Misskey 系は `/api/notes/show`、`/api/users/show` と `/api/users/notes`(返信・リノートを除く) |
 | MediaWiki | `generator` が MediaWiki のページ | ページの `EditURI` の `api.php` に `action=parse` で `wgPageName` のページを問い合わせた `text` |
-| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければページの HTML(`generator` が MediaWiki なら上の方法)。`script`・`style`・`noscript`・`template`・`svg`・`iframe`・`object`・`embed` の要素と HTML のコメントは除いて返します |
+| GROWI | HTML に `growi` を含むページ | `/_api/v3/page`(`pageId` または `path`)の `page.revision.body`(Markdown)。公開されている wiki だけ |
+| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。`script`(構造化データ `application/ld+json` を除く)・`style`・`noscript`・`template`・`svg`・`iframe`・`object`・`embed` の要素と HTML のコメントは除いて返します |
 
-- プロフィールの URL では、最新の投稿を100件まで取得します。投稿の本文からは、URL、`@` で始まるメンション、ハッシュタグ、Misskey の `$[…]` の記法(中の文字は残す)を除き、`:名前:` のカスタム絵文字を `⟦名前⟧`(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。
+- プロフィールの URL(Yahoo!ニュース・Filmarks・映画.com・読書メーターのユーザーのページを含む)では、最新の投稿を100件まで取得します。投稿の本文からは、URL、`@` で始まるメンション、ハッシュタグ、Misskey の `$[…]` の記法(中の文字は残す)を除き、`:名前:` のカスタム絵文字を `⟦名前⟧`(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。
 
-- ページの HTML が「使える」とは、応答が成功で、`text/html` であり、`<article` を含むか `<p` が5個以上あることです。
+- ページの HTML の文字コードは、`Content-Type` の `charset`、なければ HTML の `meta` の `charset` から決めます。
+- ページの HTML が「使える」とは、応答が成功で、`text/html` であり、`<article`、`"articleBody"`、`id="wikibody"`、`id="body"`、`id="page-body"`、`id="dokuwiki__content"` のどれかを含むか、`<p` が5個以上あることです。
 - WordPress の REST API は、URL に `p` または `page_id` の数値があれば `/wp-json/wp/v2/posts/<ID>` と `/wp-json/wp/v2/pages/<ID>` を、なければ URL の最後の区切り(`.html`・`.htm` を除く)をスラッグとして `/wp-json/wp/v2/posts?slug=` と `/wp-json/wp/v2/pages?slug=` を、この順に試します。本文(`content.rendered`)が50字を超えた最初の結果を使います。
 - API から得た場合は、`<article><h1>タイトル</h1>本文の HTML</article>` の形に組み立てて返します。
 
 **本文の要素の切り出し**(`public/extract.js`)
 
-ページの HTML から、サイトごとに次の要素だけを切り出し、`<article><h1>タイトル</h1>要素の中身</article>` の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。下の表にないサイトでは、`nav`・`header`・`footer`・`aside`・`form`・コメント欄などを除いたうえで、100字を超える `article`・`main`・`[role=main]` のうち最も長いもの、なければ `<p>` の字数の合計が最も多い親要素(100字以上)を本文とします。API から組み立てたものは、そのまま使います。
+ページの HTML から、サイトごとに次の要素だけを切り出し、`<article><h1>タイトル</h1>要素の中身</article>` の形にします。下の表にないサイトと、表の要素が見つからない場合は、`nav`・`header`・`footer`・`aside`・`form`・コメント欄などを除いたうえで、100字を超える `article`・`main`・`[role=main]` のうち最も長いもの、なければ `<p>` の字数の合計が最も多い親要素(100字以上)を本文とします。構造化データ(`application/ld+json`)の `articleBody` が、こうして切り出した本文より長ければ、それを改行で段落に分けて本文とします(ニュースサイトなど)。それも見つからなければ、ページの HTML をそのまま使います。本文の中の最初の `h1` がタイトルと同じなら除きます。API から組み立てたものは、そのまま使います。
 
 | サイト | 本文の要素(先に見つかったもの) | タイトル(先に見つかったもの) |
 |---|---|---|
@@ -77,8 +86,29 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML(プ�
 | Qiita | `#personal-public-article-body`、`.it-MdContent` | `h1` |
 | はてなブログ(上のホスト名、または HTML に `data-brand="hatenablog"` を含むページ) | `.entry-content` | `.entry-title`、`h1` |
 | WordPress | `.entry-content`、`.wp-block-post-content`、`.post-content`、`.article-body`、`.single-content` | `h1.entry-title`、`h1.wp-block-post-title`、`.entry-title`、`h1` |
+| はてな匿名ダイアリー | `.section`(`h3`・`.sectionfooter`・`.share-button`・`.afc` を除く) | `.section h3`(先頭の「■」を除く) |
+| 小説家になろう | `.p-novel__body .js-novel-text`(前書き・後書きを除く)、`#novel_honbun` | `.p-novel__title`、`.novel_subtitle` |
+| カクヨム | `.widget-episodeBody` | `.widget-episodeTitle` |
+| ハーメルン | `#honbun` | `#maind .ss > span[style*='120%']` |
+| アルファポリス | `.p-novel-episode__body`、`.js-novel-body`、`#novelBody`、`.novel-body` | `.p-novel-episode__episode-title`、`.episode-title` |
+| エブリスタ | `.content[lang='ja']` | `h1` |
+| ノベルアップ+ | `.content` | `.episode_title h1` |
+| Yahoo!ニュース | `.article_body`、`[data-ual-view-type='detail']` | `og:title`(末尾の「 - Yahoo!ニュース」を除く) |
+| ニコニコ大百科 | `#article`、`.article` | `h1` |
+| ピクシブ百科事典 | `#article-body`、`article` | `h1` |
+| ライブドアブログ(`*.livedoor.jp`・`*.livedoor.blog`・`*.livedoor.biz`・`*.blog.jp`・`*.doorblog.jp`・`*.ldblog.jp`) | `.article-body-inner`、`.article-body`、`#article-contents` | `.article-title` |
+| FC2ブログ(`*.blog.fc2.com`・`*.fc2.blog`) | `.entry_body`、`.entry-body`、`.entry_text` | `.entry_header`、`.entry-title` |
+| Seesaaブログ(`*.seesaa.net`・`*.sblo.jp`) | `.article-body`、`.blogbody`、`.text` | `.article-title` |
+| Blogger(`*.blogspot.com`、または `generator` が blogger のページ) | `.post-body`、`.entry-content` | `.post-title`、`h1` |
+| DokuWiki(`generator` が DokuWiki のページ) | `#dokuwiki__content .page`、`.dokuwiki .page` | `.page h1` |
+| atwiki(`*.atwiki.jp`) | `#wikibody` | `og:title`、ページのタイトル |
+| Seesaa Wiki(`seesaawiki.jp`) | `#page-body .user-area`、`.user-area` | `div.title` |
+| WIKIWIKI(`wikiwiki.jp`) | `#content`、`#body` | `#title h1.title`、`h1.title`、`h1` |
+| PukiWiki(HTML に `PukiWiki` と `id="body"` を含むページ) | `#body` | `h1.title`、`h1` |
 
-本文の要素の中からは、次の要素を取り除きます: `script`、`style`、`noscript`、`template`、`.sharedaddy`、`.sd-sharing`、`.jp-relatedposts`、`#jp-post-flair`、`.wpcnt`、`.wp-block-jetpack-sharing-buttons`、`.wp-block-jetpack-related-posts`、`.yarpp-related`、`.addtoany_share_save_container`、`.a2a_kit`、`.wp-block-buttons.share`、`.sns-share`、`.share-buttons`、`.ez-toc-container-direction`、`.adsbygoogle`、`ins.adsbygoogle`、`.table-of-contents`、`.hatena-star-container`、`.social-buttons`、`.customized-footer`、`.entry-footer`、`.hatena-module`、`.c-share-buttons`。
+本文の要素の中からは、次の要素を取り除きます: `script`、`style`、`noscript`、`template`、`.article-footer`、`#article-options`、`.entry_footer`、`.fc2_footer`、`.entry_state`、`.fc2button-clap`、`.relate_dl`、`.post-footer`、`.article-info`、`.sharedaddy`、`.sd-sharing`、`.jp-relatedposts`、`#jp-post-flair`、`.wpcnt`、`.wp-block-jetpack-sharing-buttons`、`.wp-block-jetpack-related-posts`、`.yarpp-related`、`.addtoany_share_save_container`、`.a2a_kit`、`.wp-block-buttons.share`、`.sns-share`、`.share-buttons`、`.ez-toc-container-direction`、`.adsbygoogle`、`ins.adsbygoogle`、`.table-of-contents`、`.hatena-star-container`、`.social-buttons`、`.customized-footer`、`.entry-footer`、`.hatena-module`、`.c-share-buttons`。
+
+atwiki・Seesaa Wiki・WIKIWIKI・PukiWiki・DokuWiki では、見出しの記号、目次、ページ内の移動リンク、編集ボタン(`a.anchor_super`、`.contents`、`.jumpmenu`、`#dw__toc`、`.secedit`)も取り除きます。
 
 MediaWiki から得た本文からは、上の要素に加えて、脚注、表、目次、図、ナビゲーション、情報ボックス、編集リンクなど(`sup.reference`、`.reference`、`.mw-references-wrap`、`ol.references`、`.reflist`、`.navbox`、`.vertical-navbox`、`.infobox`、`.sidebar`、`.toc`、`#toc`、`.thumb`、`figure`、`table`、`.hatnote`、`.ambox`、`.mw-editsection`、`.noprint`、`.metadata`、`.mw-empty-elt`、`style`、`.mw-kartographer-maplink`、`.gallery`)を取り除きます。
 
