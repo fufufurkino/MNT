@@ -81,7 +81,7 @@ URL からの取得は、サーバーがページを取得し、ブラウザが�
 
 文章から、表記、装飾、文、語彙、助詞・語尾の5つの系統にわたる観点ごとに、書き方の特徴を数値として取り出します。品詞に関わる観点には、Sudachi と SudachiDict による形態素解析の結果を使います。基準と群の距離から総合点を求め、それを同一筆者の確率に換算します。
 
-項目の定義と計算の手順は [docs/analysis.md](docs/analysis.md) に、式の照合方法は [docs/method.md](docs/method.md) にあります。
+項目の定義と計算の手順は [docs/analysis.md](docs/analysis.md) に、結果の各値の解釈と結果ファイルの構成は [docs/guide.md](docs/guide.md) に、式の照合方法は [docs/method.md](docs/method.md) にあります。
 
 ## 校正
 

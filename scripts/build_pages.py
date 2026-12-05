@@ -5,6 +5,7 @@ import os, re, html, markdown
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PAGES = [  # (docs のファイル, 出力, タイトル)
     ("analysis.md", "analysis.html", "分析項目"),
+    ("guide.md", "guide.html", "結果の解釈"),
     ("calibration.md", "calibration.html", "校正"),
     ("modern-corpus.md", "modern-corpus.html", "現代文コーパス"),
     ("method.md", "method.html", "計算式"),
@@ -31,7 +32,7 @@ def fix_links(t):
 def build():
     nav = '<nav><a href="./">← MNT に戻る</a>' + "".join(f'<a href="{o}">{html.escape(t)}</a>' for _, o, t in PAGES) + "</nav>"
     for src, out, title in PAGES:
-        t = open(os.path.join(ROOT, "docs", src), encoding="utf-8").read()
+        t = GUIDE if src == "guide.md" else open(os.path.join(ROOT, "docs", src), encoding="utf-8").read()
         body = markdown.markdown(fix_links(t), extensions=["tables", "fenced_code"])
         page = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 f"<title>{html.escape(title)} — MNT</title><style>{CSS}</style></head><body>{nav}{body}</body></html>\n")
@@ -53,10 +54,12 @@ def guide():
     a = re.sub(r"第(\d+)節", lambda m: f"第A{m[1]}節" if inner(m[1]) else f"分析項目の第{m[1]}節", a)
     a = re.sub(r"\]\(([\w-]+\.md)\)", lambda m: f"]({GH}{m[1]})", a)
     g = open(os.path.join(ROOT, "docs", "guide.md"), encoding="utf-8").read().rstrip()
-    open(os.path.join(ROOT, "public", "guide.md"), "w", encoding="utf-8").write(g + "\n\n# 付録 A 項目と計算の定義\n\n" + a + "\n")
+    t = g + "\n\n# 付録 A 項目と計算の定義\n\n" + a + "\n"
+    open(os.path.join(ROOT, "public", "guide.md"), "w", encoding="utf-8").write(t)
     print("public/guide.md")
+    return t
 
 
 if __name__ == "__main__":
+    GUIDE = guide()
     build()
-    guide()

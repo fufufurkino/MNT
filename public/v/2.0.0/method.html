@@ -4,7 +4,7 @@ table{border-collapse:collapse;margin:.8rem 0;font-size:.9rem;display:block;over
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:#f5f5f7;padding:.05rem .25rem;border-radius:3px;word-break:break-all}
 pre{background:#f5f5f7;padding:.8rem;overflow-x:auto;border-radius:4px}pre code{background:none;padding:0}
 a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
-@media (prefers-color-scheme:dark){body{background:#111;color:#e6e6e6}th{background:#222}code,pre{background:#222}th,td{border-color:#444}h2{border-color:#444}a{color:#7ab0ff}}</style></head><body><nav><a href="./">← MNT に戻る</a><a href="analysis.html">分析項目</a><a href="calibration.html">校正</a><a href="modern-corpus.html">現代文コーパス</a><a href="method.html">計算式</a></nav><h1>MNT 計算式の仕様</h1>
+@media (prefers-color-scheme:dark){body{background:#111;color:#e6e6e6}th{background:#222}code,pre{background:#222}th,td{border-color:#444}h2{border-color:#444}a{color:#7ab0ff}}</style></head><body><nav><a href="./">← MNT に戻る</a><a href="analysis.html">分析項目</a><a href="guide.html">結果の解釈</a><a href="calibration.html">校正</a><a href="modern-corpus.html">現代文コーパス</a><a href="method.html">計算式</a></nav><h1>MNT 計算式の仕様</h1>
 <p>この文書は、画面に出る点数がどういう式で決まるかを、実装(<code>public/core.js</code>、画面側の式は <code>public/index.html</code>)と対応させて書いたものです。
 式の一致は <code>npm install &amp;&amp; npm run verify</code> で確かめられます。このスクリプトは、本文の式を core.js とは別に書き直して実装し、固定シードの合成文章で、core.js の出力と一致することを確認します。形態素の観点は、辞書(SudachiDict。<code>tests/sudachi.js</code> が取得します)を読み込んだ状態と、読み込まない状態の両方で検証します。範囲は、第10節にまとめました。</p>
 <p>記号: A群・B群は、入力した文章(記事)の集まりです。「単位」は、後述の分割で作る計算の最小単位です。</p>
