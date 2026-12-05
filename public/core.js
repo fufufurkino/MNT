@@ -14,7 +14,7 @@
   let TK = null;  // 形態素解析の関数(テキスト → Sudachi の形態素の配列)。読み込めた場合のみ
   const cache = new Map();
   const FZF = new Map(), FZG = new Map();  // 保存済みの結果から復元した特徴量(本文を持たない記事用)
-  const VERSION = "1.1.0", FEATURE_FORMAT = 1;
+  const VERSION = "2.0.0", FEATURE_FORMAT = 2;
   // 形態素解析の解析器と辞書。変えると点数が変わるため、変えたときは版の1桁目を上げる(docs/release.md)
   const TOKENIZER = "Sudachi+SudachiDict-small-20260723";
 
@@ -129,6 +129,7 @@
       "半角英数率": hw / L, "全角英数率": fw / L,
       "長音ー/千字": k(cntStr(body, "ー")),
       "絵文字/千字": k(cntRe(body, /\p{Extended_Pictographic}/gu)),
+      "カスタム絵文字/千字": k(cntRe(body, /[\ue000-\uf8ff]/g)),
       "w・草/千字": k(cntRe(body, /[wｗ]{2,}|草/g)),
       "(笑)等/千字": k(cntRe(body, /[（(][笑泣汗涙]+[）)]/g)),
       "URL/千字": k(cntRe(raw, /https?:\/\//g)),
@@ -408,12 +409,14 @@
     cache.clear();
   }
   const uTok = (w) => { const x = UDICT.find((y) => y.w === w), p = UPOS[x.p]; return { surface: w, poses: [...p, "*", "*"], dictionary_form: w, normalized_form: w, reading_form: x.r || (/^[ぁ-ヿー]+$/.test(w) ? kata(w) : "*") }; };
+  const eTok = (c) => ({ surface: c, poses: ["補助記号", "一般", "*", "*", "*", "*"], dictionary_form: c, normalized_form: c, reading_form: "*" });   // カスタム絵文字は1つの記号
   function tokenizeText(text) {
     const T = [];
     for (const ch of text.replace(/\r\n?/g, "\n").split(/(?<=[。！？!?\n])/)) {
       const t = ch.trim(); if (!t) continue;
       const ms = [];
-      if (URE) { for (const seg of t.split(URE)) { if (!seg) continue; if (UDICT.some((x) => x.w === seg)) ms.push(uTok(seg)); else ms.push(...TK(seg)); } } else ms.push(...TK(t));
+      const tk = (seg) => { for (const q of seg.split(/([\ue000-\uf8ff])/)) { if (!q) continue; if (/^[\ue000-\uf8ff]$/.test(q)) ms.push(eTok(q)); else ms.push(...TK(q)); } };
+      if (URE) { for (const seg of t.split(URE)) { if (!seg) continue; if (UDICT.some((x) => x.w === seg)) ms.push(uTok(seg)); else tk(seg); } } else tk(t);
       for (const m of ms) { const k = fromSudachi(m); if (k.pos === "空白" || !k.surface_form || /^\s+$/.test(k.surface_form)) continue; T.push(k); }
     }
     return markFunc(T);
@@ -910,8 +913,13 @@
     return { blocks, title: titleHint || "" };
   }
 
+  // カスタム絵文字: ⟦名前⟧ を、名前ごとに決まる私用領域の1文字(U+E000〜U+F8FF)に置き換え、1つの記号として扱う
+  const CEMO = new Map();
+  const cemoChar = (name) => { let h = 2166136261; for (const c of name) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } const ch = String.fromCharCode(0xe000 + ((h >>> 0) % 6400)); CEMO.set(ch, name); return ch; };
+  const cemo = (t) => t.replace(/⟦([^⟦⟧\s]{1,64})⟧/g, (_, n) => cemoChar(n));
+  const showEmoji = (t) => String(t).replace(/[\ue000-\uf8ff]/g, (c) => (CEMO.has(c) ? "⟦" + CEMO.get(c) + "⟧" : c));
   function parseArticle(rawIn, opts = {}) {
-    const raw = rawIn.replace(/\r\n?/g, "\n");
+    const raw = cemo(rawIn.replace(/\r\n?/g, "\n"));
     let fmt = opts.format && opts.format !== "auto" ? opts.format : null;
     if (!fmt) {
       const mdSig = /^\s{0,3}#{1,6}\s+\S/m.test(raw) || /!\[[^\]]*\]\([^)]+\)/.test(raw) || (raw.match(/\*\*[^*\n]+\*\*/g) || []).length >= 2;
@@ -1679,6 +1687,6 @@
 
   root.Stylo = { grams, topicShared: (A, B) => topicSim(A, B, true), against, distances: (items) => allDist(items), rawFeatures: (text) => features(text), featureTable: (texts, f) => { const Fs = texts.map((t) => features(t)); const names = Object.keys(Fs[0][f] || {}); return { names, rows: Fs.map((F) => names.map((n) => (n.includes("/千字") ? Math.log1p(F[f][n]) : F[f][n]))) }; },
     featureValues: (text) => features(text), artFeatureValues: (art) => artFeatures(art),
-    featureNames: (text) => { const F = features(text), o = {}; for (const f of FAMILIES) if (F[f] && typeof F[f] === "object") o[f] = Object.keys(F[f]); const art = parseArticle(text, { format: "plain" }), A = artFeatures(art); for (const f of ARTF) o[f] = Object.keys(A[f]); o[EMPHF] = Object.keys(emphFeatures({ len: 1000, text: "", spans: [], paras: [] }, EMKINDS)); return o; }, VERSION, FEATURE_FORMAT, TOKENIZER, freeze, thaw, words, cooc, topicSim, CONTENT: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], colloc: (text) => { const F = features(text); return F.__colS || null; }, many, simple, reference, overlap, setExclude: (a) => { EXCL = new Set(a); }, setExcludeItems: (a) => { EXCLI = new Set(a || []); }, profileOf, rarity, pctOf, famDev, MLENS, MSEQ, lrX, lrXs, sameProb, reliability, PARA, setUserDict, userDict: () => UDICT.map((x) => ({ ...x })), USERPOS: Object.keys(UPOS), STANCE: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], compare, selfSplit, calibrate, keyness, topic, parseArticle, cluster, mds, norm, FAMILIES, setTokenizer: (t) => { TK = t; cache.clear(); }, hasTokenizer: () => !!TK };
+    featureNames: (text) => { const F = features(text), o = {}; for (const f of FAMILIES) if (F[f] && typeof F[f] === "object") o[f] = Object.keys(F[f]); const art = parseArticle(text, { format: "plain" }), A = artFeatures(art); for (const f of ARTF) o[f] = Object.keys(A[f]); o[EMPHF] = Object.keys(emphFeatures({ len: 1000, text: "", spans: [], paras: [] }, EMKINDS)); return o; }, VERSION, FEATURE_FORMAT, TOKENIZER, freeze, thaw, words, cooc, topicSim, CONTENT: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], colloc: (text) => { const F = features(text); return F.__colS || null; }, many, simple, reference, overlap, setExclude: (a) => { EXCL = new Set(a); }, setExcludeItems: (a) => { EXCLI = new Set(a || []); }, profileOf, rarity, pctOf, famDev, MLENS, MSEQ, lrX, lrXs, sameProb, reliability, showEmoji, PARA, setUserDict, userDict: () => UDICT.map((x) => ({ ...x })), USERPOS: Object.keys(UPOS), STANCE: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], compare, selfSplit, calibrate, keyness, topic, parseArticle, cluster, mds, norm, FAMILIES, setTokenizer: (t) => { TK = t; cache.clear(); }, hasTokenizer: () => !!TK };
   if (typeof module !== "undefined") module.exports = root.Stylo;
 })(typeof window !== "undefined" ? window : globalThis);

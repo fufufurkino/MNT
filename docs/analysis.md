@@ -30,7 +30,7 @@
 
 ### 1.2 URL
 
-URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を返します。サーバーは取得した内容を保存も記録もしません。
+URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML(プロフィールの URL では投稿の一覧)を返します。サーバーは取得した内容を保存も記録もしません。
 
 **取得するURLの条件**
 
@@ -38,6 +38,8 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を�
 - ホスト名に `.` を含み、IP アドレス(数字4組、`[` で始まるもの)でないこと
 - ホスト名が `localhost`、`local`、`localdomain`、`internal`、`intranet`、`lan`、`home`、`corp`、`test`、`invalid`、`example` で終わらないこと
 - ホスト名が英小文字・数字・`.`・`-` だけでできていること
+
+サーバーに Cloudflare Turnstile の秘密鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。
 
 転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。
 
@@ -50,16 +52,22 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を�
 | はてなブログ | ホスト名が `*.hatenablog.com`、`*.hatenablog.jp`、`*.hateblo.jp`、`*.hatenadiary.jp`、`*.hatenadiary.com`、`*.hatenadiary.org` | ページの HTML |
 | Zenn | `zenn.dev/<ユーザー>/articles/<スラッグ>` | ページの HTML。使えなければ `https://zenn.dev/api/articles/<スラッグ>` の `title` と `body_html` |
 | Qiita | `qiita.com/<ユーザー>/items/<16進のID>` | ページの HTML。使えなければ `https://qiita.com/api/v2/items/<ID>` の `title` と `rendered_body` |
-| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければ、WordPress のページと確かめられた場合に限り、ページの HTML |
+| X | `x.com`・`twitter.com` の `/<ユーザー>/status/<ID>` | `https://publish.x.com/oembed` の `html` の最初の `<p>`。プロフィールには対応しません |
+| Threads | `threads.com`・`threads.net` の `/@<ユーザー>/post/<ID>` | ページの `og:description`。なければ `https://graph.threads.net/v1.0/oembed` の `html`(リンクを除く)。プロフィールには対応しません |
+| Bluesky | `bsky.app/profile/<ハンドル>/post/<ID>`、`bsky.app/profile/<ハンドル>` | `https://public.api.bsky.app` の `getPostThread`(投稿)、`getAuthorFeed`(プロフィール。`posts_no_replies`、再投稿を除く) |
+| Mastodon・Misskey など | パスが `/@<ユーザー>`、`/@<ユーザー>/<ID>`、`/notes/<ID>`、`/users/<ユーザー>`、`/users/<ユーザー>/statuses/<ID>` | `/.well-known/nodeinfo` のソフト名で判断し、Mastodon 系は `/api/v1/statuses/<ID>`、`/api/v1/accounts/lookup` と `/api/v1/accounts/<ID>/statuses`(返信・再投稿を除く)、Misskey 系は `/api/notes/show`、`/api/users/show` と `/api/users/notes`(返信・リノートを除く) |
+| MediaWiki | `generator` が MediaWiki のページ | ページの `EditURI` の `api.php` に `action=parse` で `wgPageName` のページを問い合わせた `text` |
+| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければページの HTML(`generator` が MediaWiki なら上の方法)。`script`・`style`・`noscript`・`template`・`svg`・`iframe`・`object`・`embed` の要素と HTML のコメントは除いて返します |
+
+- プロフィールの URL では、最新の投稿を100件まで取得します。投稿の本文からは、URL、`@` で始まるメンション、ハッシュタグ、Misskey の `$[…]` の記法(中の文字は残す)を除き、`:名前:` のカスタム絵文字を `⟦名前⟧`(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。
 
 - ページの HTML が「使える」とは、応答が成功で、`text/html` であり、`<article` を含むか `<p` が5個以上あることです。
 - WordPress の REST API は、URL に `p` または `page_id` の数値があれば `/wp-json/wp/v2/posts/<ID>` と `/wp-json/wp/v2/pages/<ID>` を、なければ URL の最後の区切り(`.html`・`.htm` を除く)をスラッグとして `/wp-json/wp/v2/posts?slug=` と `/wp-json/wp/v2/pages?slug=` を、この順に試します。本文(`content.rendered`)が50字を超えた最初の結果を使います。
-- WordPress のページであることは、HTML に `wp-content/` か `wp-includes/` を含むこと、または `generator` が WordPress であることで確かめます。HTML に `data-brand="hatenablog"` を含むページ(独自ドメインのはてなブログ)も受け付けます。
 - API から得た場合は、`<article><h1>タイトル</h1>本文の HTML</article>` の形に組み立てて返します。
 
 **本文の要素の切り出し**(`public/extract.js`)
 
-ページの HTML から、サイトごとに次の要素だけを切り出し、`<article><h1>タイトル</h1>要素の中身</article>` の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。API から組み立てたものは、そのまま使います。
+ページの HTML から、サイトごとに次の要素だけを切り出し、`<article><h1>タイトル</h1>要素の中身</article>` の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。下の表にないサイトでは、`nav`・`header`・`footer`・`aside`・`form`・コメント欄などを除いたうえで、100字を超える `article`・`main`・`[role=main]` のうち最も長いもの、なければ `<p>` の字数の合計が最も多い親要素(100字以上)を本文とします。API から組み立てたものは、そのまま使います。
 
 | サイト | 本文の要素(先に見つかったもの) | タイトル(先に見つかったもの) |
 |---|---|---|
@@ -71,6 +79,8 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を�
 | WordPress | `.entry-content`、`.wp-block-post-content`、`.post-content`、`.article-body`、`.single-content` | `h1.entry-title`、`h1.wp-block-post-title`、`.entry-title`、`h1` |
 
 本文の要素の中からは、次の要素を取り除きます: `script`、`style`、`noscript`、`template`、`.sharedaddy`、`.sd-sharing`、`.jp-relatedposts`、`#jp-post-flair`、`.wpcnt`、`.wp-block-jetpack-sharing-buttons`、`.wp-block-jetpack-related-posts`、`.yarpp-related`、`.addtoany_share_save_container`、`.a2a_kit`、`.wp-block-buttons.share`、`.sns-share`、`.share-buttons`、`.ez-toc-container-direction`、`.adsbygoogle`、`ins.adsbygoogle`、`.table-of-contents`、`.hatena-star-container`、`.social-buttons`、`.customized-footer`、`.entry-footer`、`.hatena-module`、`.c-share-buttons`。
+
+MediaWiki から得た本文からは、上の要素に加えて、脚注、表、目次、図、ナビゲーション、情報ボックス、編集リンクなど(`sup.reference`、`.reference`、`.mw-references-wrap`、`ol.references`、`.reflist`、`.navbox`、`.vertical-navbox`、`.infobox`、`.sidebar`、`.toc`、`#toc`、`.thumb`、`figure`、`table`、`.hatnote`、`.ambox`、`.mw-editsection`、`.noprint`、`.metadata`、`.mw-empty-elt`、`style`、`.mw-kartographer-maplink`、`.gallery`)を取り除きます。
 
 ## 2. 本文の取り出し
 
@@ -108,6 +118,7 @@ URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を�
 
 ### 2.5 共通の後処理
 
+- `⟦名前⟧`(名前は空白と `⟦⟧` を含まない1〜64字)は、カスタム絵文字として、名前ごとに決まる私用領域の1文字(U+E000〜U+F8FF。名前の FNV-1a ハッシュを6400で割った余り)に置き換えます。以降の計算では1つの記号として扱い、形態素解析では補助記号の1語とします。画面で本文を表示するときは `⟦名前⟧` に戻します。
 - 空の `<p>` が3個以上あり、段落の数の20%以上ある場合(1行ごとに `<p>` を使う媒体)は、空の `<p>` までの連続する段落を1つにまとめます。
 - URL だけの段落は URL 単独行、`#` で始まる語だけの段落はハッシュタグとします。
 - 段落の中の空行で、さらに段落を分けます。
@@ -285,7 +296,7 @@ Markdown の段落では、`**…**`・`__…__` を太字、`*…*` を斜体�
 | 漢数字の率 | share(`[一二三四五六七八九十百千万]` の数, `[0-9０-９]` の数) |
 | てる/ている(てる率) | share(「てる」の数, 「ている」の数) |
 
-### 5.5 文字種・記号(12項目)
+### 5.5 文字種・記号(13項目)
 
 | 項目 | 定義 |
 |---|---|
@@ -296,6 +307,7 @@ Markdown の段落では、`**…**`・`__…__` を太字、`*…*` を斜体�
 | 全角英数率 | `[Ａ-Ｚａ-ｚ０-９]` の数 ÷ L |
 | 長音ー/千字 | k(「ー」の数) |
 | 絵文字/千字 | k(Unicode の Extended_Pictographic の文字の数) |
+| カスタム絵文字/千字 | k(カスタム絵文字(2.5)の数) |
 | w・草/千字 | k(`[wｗ]{2,}|草` の数) |
 | (笑)等/千字 | k(`[（(][笑泣汗涙]+[）)]` の数) |
 | URL/千字 | k(raw の `https?://` の数) |
@@ -882,7 +894,7 @@ E0 = 0.798 × √(1 ÷ n_Ae + 1 ÷ n_Be) × 1.15
 
 ### 9.0 群と基準
 
-文章は群に分けて入力し、どれか1つの群を基準にします。最初の画面には群が1つあり、それが基準です。基準の群を削除すると、残った群の先頭が基準になります。群は、並べ替え、統合(すべての文章を別の群に移して削除)、削除ができます。文章は、札をドラッグして別の群に移すか、「+ 群を追加」に落として新しい群に分けます。札をクリックすると、分析に使う本文(第2節で取り出したもの)を表示し、コピー、移動、編集ができます。編集は、入力したときの形(テキスト・HTML・Markdown)のまま行います。保存ファイルから読み込んだ文章は、本文がないため編集できません。
+文章は群に分けて入力し、どれか1つの群を基準にします。最初の画面には群が1つあり、それが基準です。基準の群を削除すると、残った群の先頭が基準になります。群は、並べ替え、統合(すべての文章を別の群に移して削除)、削除ができます。文章は、札をドラッグして別の群に移すか、「+ 群を追加」に落として新しい群に分けます。札をクリックすると、分析に使う本文(第2節で取り出したもの)を表示し、コピー、移動、編集ができます。編集は、入力したときの形(テキスト・HTML・Markdown)のまま行います。保存ファイルから読み込んだ文章は、本文がないため編集できません。URL のあるものは「再取得」で本文を取り直せます。
 
 基準以外の群に文章がない場合は、基準の群だけを分析します。
 
@@ -962,6 +974,7 @@ E0 = 0.798 × √(1 ÷ n_Ae + 1 ÷ n_Be) × 1.15
 「この群の結果を保存」は、`<群の名前>-v<版>.json`(名前のない群は `A-v<版>.json` のように記号)に、文章ごとに次の内容を記録します。群の備考とユーザー辞書も記録します。本文は含みません。
 
 - 名前、備考、タイトル、形式、字数、冒頭10字
+- URL から取得した文章は、その URL(プロフィールの投稿は、束ねた何本目か)
 - 本文のハッシュ(本文から空白類をすべて除いた文字列の SHA-256)
 - 記事の構造とタイトル・キャプションの項目の値
 - 全体・前半・後半の単位ごとに、すべての数値の観点の項目の値、ワードクラウドの語と出現数、品詞の並び・機能語の並び・論述の順序・評価語の結びつきの記号の列、助詞・語尾の部分文字列と出現数、強調・装飾の範囲
@@ -979,9 +992,11 @@ E0 = 0.798 × √(1 ÷ n_Ae + 1 ÷ n_Be) × 1.15
 | `summary.json` | 分析名、群の一覧(名前、フォルダ名、基準かどうか、文章数、備考、同一筆者の確率、尤度比、基準との近さ、信頼度、総合点)、群どうしの同一筆者の確率・基準との近さ・信頼度、文章どうしの距離の行列、形式が混ざっていたか |
 | `userdict.json` | ユーザー辞書(登録がある場合) |
 | `<群>/group.json` | 備考、同一筆者の確率、尤度比、基準との近さ、信頼度、総合点と、その内訳(近さ、傾向、類似度)、群のまとまり、特徴(観点ごとの位置と項目ごとの位置)、観点ごとの近さ・重み・距離、傾向の各項目の平均と標準化した差、話題・立場 |
-| `<群>/<番号>.json` | 名前、備考、番号、群、冒頭10字、形式、字数、本文のハッシュ、文章別の同一筆者の確率・総合点・基準との近さ、全項目の値。`load` には 10.1 と同じ値を記録します |
+| `<群>/<番号>.json` | 名前、備考、番号、群、URL、冒頭10字、形式、字数、本文のハッシュ、文章別の同一筆者の確率・総合点・基準との近さ、全項目の値。`load` には 10.1 と同じ値を記録します |
 
 この zip は、文章の入力欄にそのまま読み込めます。各フォルダの文章は空いている群(なければ新しい群)に、群の名前とともに戻り、基準だった群が基準になります。ユーザー辞書が今の辞書と違う場合は、置き換えるかを確かめます。
+
+保存ファイルの形式や解析器が今の版と違って読み込めない場合、すべての文章に URL があれば、今の版で URL から取り直します(履歴の復元も同じです)。本文のハッシュが保存時と違う文章があれば、その本数を知らせます。URL のない文章を含む場合は、作成した版に切り替えて開くかを確かめます。
 
 分析するたびに、入力(分析名、群、文章の本文、備考、ユーザー辞書)をブラウザの IndexedDB に残します。最新の20件をメニューの「履歴」から復元でき、復元すると分析をやり直します。サーバーには送りません。
 

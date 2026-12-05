@@ -30,7 +30,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <li>本文の取り出し後に、本文の字数(空白を除く)が0の文章は、入力しません。</li>
 </ul>
 <h3>1.2 URL</h3>
-<p>URL は、サーバーの <code>/api/fetch</code> が取得し、ブラウザに HTML を返します。サーバーは取得した内容を保存も記録もしません。</p>
+<p>URL は、サーバーの <code>/api/fetch</code> が取得し、ブラウザに HTML(プロフィールの URL では投稿の一覧)を返します。サーバーは取得した内容を保存も記録もしません。</p>
 <p><strong>取得するURLの条件</strong></p>
 <ul>
 <li><code>https</code> で、ポート番号、ユーザー名、パスワードを含まないこと</li>
@@ -38,6 +38,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <li>ホスト名が <code>localhost</code>、<code>local</code>、<code>localdomain</code>、<code>internal</code>、<code>intranet</code>、<code>lan</code>、<code>home</code>、<code>corp</code>、<code>test</code>、<code>invalid</code>、<code>example</code> で終わらないこと</li>
 <li>ホスト名が英小文字・数字・<code>.</code>・<code>-</code> だけでできていること</li>
 </ul>
+<p>サーバーに Cloudflare Turnstile の秘密鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。</p>
 <p>転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。</p>
 <p><strong>サイトごとの取得方法</strong></p>
 <table>
@@ -75,20 +76,49 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>ページの HTML。使えなければ <code>https://qiita.com/api/v2/items/&lt;ID&gt;</code> の <code>title</code> と <code>rendered_body</code></td>
 </tr>
 <tr>
+<td>X</td>
+<td><code>x.com</code>・<code>twitter.com</code> の <code>/&lt;ユーザー&gt;/status/&lt;ID&gt;</code></td>
+<td><code>https://publish.x.com/oembed</code> の <code>html</code> の最初の <code>&lt;p&gt;</code>。プロフィールには対応しません</td>
+</tr>
+<tr>
+<td>Threads</td>
+<td><code>threads.com</code>・<code>threads.net</code> の <code>/@&lt;ユーザー&gt;/post/&lt;ID&gt;</code></td>
+<td>ページの <code>og:description</code>。なければ <code>https://graph.threads.net/v1.0/oembed</code> の <code>html</code>(リンクを除く)。プロフィールには対応しません</td>
+</tr>
+<tr>
+<td>Bluesky</td>
+<td><code>bsky.app/profile/&lt;ハンドル&gt;/post/&lt;ID&gt;</code>、<code>bsky.app/profile/&lt;ハンドル&gt;</code></td>
+<td><code>https://public.api.bsky.app</code> の <code>getPostThread</code>(投稿)、<code>getAuthorFeed</code>(プロフィール。<code>posts_no_replies</code>、再投稿を除く)</td>
+</tr>
+<tr>
+<td>Mastodon・Misskey など</td>
+<td>パスが <code>/@&lt;ユーザー&gt;</code>、<code>/@&lt;ユーザー&gt;/&lt;ID&gt;</code>、<code>/notes/&lt;ID&gt;</code>、<code>/users/&lt;ユーザー&gt;</code>、<code>/users/&lt;ユーザー&gt;/statuses/&lt;ID&gt;</code></td>
+<td><code>/.well-known/nodeinfo</code> のソフト名で判断し、Mastodon 系は <code>/api/v1/statuses/&lt;ID&gt;</code>、<code>/api/v1/accounts/lookup</code> と <code>/api/v1/accounts/&lt;ID&gt;/statuses</code>(返信・再投稿を除く)、Misskey 系は <code>/api/notes/show</code>、<code>/api/users/show</code> と <code>/api/users/notes</code>(返信・リノートを除く)</td>
+</tr>
+<tr>
+<td>MediaWiki</td>
+<td><code>generator</code> が MediaWiki のページ</td>
+<td>ページの <code>EditURI</code> の <code>api.php</code> に <code>action=parse</code> で <code>wgPageName</code> のページを問い合わせた <code>text</code></td>
+</tr>
+<tr>
 <td>その他</td>
 <td>上記以外の公開ホスト</td>
-<td>WordPress の REST API。使えなければ、WordPress のページと確かめられた場合に限り、ページの HTML</td>
+<td>WordPress の REST API。使えなければページの HTML(<code>generator</code> が MediaWiki なら上の方法)。<code>script</code>・<code>style</code>・<code>noscript</code>・<code>template</code>・<code>svg</code>・<code>iframe</code>・<code>object</code>・<code>embed</code> の要素と HTML のコメントは除いて返します</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>ページの HTML が「使える」とは、応答が成功で、<code>text/html</code> であり、<code>&lt;article</code> を含むか <code>&lt;p</code> が5個以上あることです。</li>
+<li>
+<p>プロフィールの URL では、最新の投稿を100件まで取得します。投稿の本文からは、URL、<code>@</code> で始まるメンション、ハッシュタグ、Misskey の <code>$[…]</code> の記法(中の文字は残す)を除き、<code>:名前:</code> のカスタム絵文字を <code>⟦名前⟧</code>(2.5)に直します。そのうえで、5字未満になった投稿は使いません。画面では、古い順に、空白を除いて300字に達するまでを1本の文章に束ねます。最後に残った分は50字以上なら1本にします。</p>
+</li>
+<li>
+<p>ページの HTML が「使える」とは、応答が成功で、<code>text/html</code> であり、<code>&lt;article</code> を含むか <code>&lt;p</code> が5個以上あることです。</p>
+</li>
 <li>WordPress の REST API は、URL に <code>p</code> または <code>page_id</code> の数値があれば <code>/wp-json/wp/v2/posts/&lt;ID&gt;</code> と <code>/wp-json/wp/v2/pages/&lt;ID&gt;</code> を、なければ URL の最後の区切り(<code>.html</code>・<code>.htm</code> を除く)をスラッグとして <code>/wp-json/wp/v2/posts?slug=</code> と <code>/wp-json/wp/v2/pages?slug=</code> を、この順に試します。本文(<code>content.rendered</code>)が50字を超えた最初の結果を使います。</li>
-<li>WordPress のページであることは、HTML に <code>wp-content/</code> か <code>wp-includes/</code> を含むこと、または <code>generator</code> が WordPress であることで確かめます。HTML に <code>data-brand="hatenablog"</code> を含むページ(独自ドメインのはてなブログ)も受け付けます。</li>
 <li>API から得た場合は、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;本文の HTML&lt;/article&gt;</code> の形に組み立てて返します。</li>
 </ul>
 <p><strong>本文の要素の切り出し</strong>(<code>public/extract.js</code>)</p>
-<p>ページの HTML から、サイトごとに次の要素だけを切り出し、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;要素の中身&lt;/article&gt;</code> の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。API から組み立てたものは、そのまま使います。</p>
+<p>ページの HTML から、サイトごとに次の要素だけを切り出し、<code>&lt;article&gt;&lt;h1&gt;タイトル&lt;/h1&gt;要素の中身&lt;/article&gt;</code> の形にします。要素が見つからない場合は、ページの HTML をそのまま使います。下の表にないサイトでは、<code>nav</code>・<code>header</code>・<code>footer</code>・<code>aside</code>・<code>form</code>・コメント欄などを除いたうえで、100字を超える <code>article</code>・<code>main</code>・<code>[role=main]</code> のうち最も長いもの、なければ <code>&lt;p&gt;</code> の字数の合計が最も多い親要素(100字以上)を本文とします。API から組み立てたものは、そのまま使います。</p>
 <table>
 <thead>
 <tr>
@@ -131,6 +161,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 </tbody>
 </table>
 <p>本文の要素の中からは、次の要素を取り除きます: <code>script</code>、<code>style</code>、<code>noscript</code>、<code>template</code>、<code>.sharedaddy</code>、<code>.sd-sharing</code>、<code>.jp-relatedposts</code>、<code>#jp-post-flair</code>、<code>.wpcnt</code>、<code>.wp-block-jetpack-sharing-buttons</code>、<code>.wp-block-jetpack-related-posts</code>、<code>.yarpp-related</code>、<code>.addtoany_share_save_container</code>、<code>.a2a_kit</code>、<code>.wp-block-buttons.share</code>、<code>.sns-share</code>、<code>.share-buttons</code>、<code>.ez-toc-container-direction</code>、<code>.adsbygoogle</code>、<code>ins.adsbygoogle</code>、<code>.table-of-contents</code>、<code>.hatena-star-container</code>、<code>.social-buttons</code>、<code>.customized-footer</code>、<code>.entry-footer</code>、<code>.hatena-module</code>、<code>.c-share-buttons</code>。</p>
+<p>MediaWiki から得た本文からは、上の要素に加えて、脚注、表、目次、図、ナビゲーション、情報ボックス、編集リンクなど(<code>sup.reference</code>、<code>.reference</code>、<code>.mw-references-wrap</code>、<code>ol.references</code>、<code>.reflist</code>、<code>.navbox</code>、<code>.vertical-navbox</code>、<code>.infobox</code>、<code>.sidebar</code>、<code>.toc</code>、<code>#toc</code>、<code>.thumb</code>、<code>figure</code>、<code>table</code>、<code>.hatnote</code>、<code>.ambox</code>、<code>.mw-editsection</code>、<code>.noprint</code>、<code>.metadata</code>、<code>.mw-empty-elt</code>、<code>style</code>、<code>.mw-kartographer-maplink</code>、<code>.gallery</code>)を取り除きます。</p>
 <h2>2. 本文の取り出し</h2>
 <p>文章を、段落・見出し・画像などの「ブロック」の並びに分け、段落のブロックだけを本文にします。</p>
 <h3>2.1 形式の判定</h3>
@@ -159,6 +190,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <p>空行で区切った塊ごとに、1行で画像を示す書き方(<code>[画像]</code> など)は画像、画像の直後の短い1行はキャプション、「目次」で始まる4行以上の塊は目次、<code>■□◆◇▼▲●○★☆◎【#＃</code> で始まり句点等で終わらない41字以内の1行は見出し、それ以外は段落とします。</p>
 <h3>2.5 共通の後処理</h3>
 <ul>
+<li><code>⟦名前⟧</code>(名前は空白と <code>⟦⟧</code> を含まない1〜64字)は、カスタム絵文字として、名前ごとに決まる私用領域の1文字(U+E000〜U+F8FF。名前の FNV-1a ハッシュを6400で割った余り)に置き換えます。以降の計算では1つの記号として扱い、形態素解析では補助記号の1語とします。画面で本文を表示するときは <code>⟦名前⟧</code> に戻します。</li>
 <li>空の <code>&lt;p&gt;</code> が3個以上あり、段落の数の20%以上ある場合(1行ごとに <code>&lt;p&gt;</code> を使う媒体)は、空の <code>&lt;p&gt;</code> までの連続する段落を1つにまとめます。</li>
 <li>URL だけの段落は URL 単独行、<code>#</code> で始まる語だけの段落はハッシュタグとします。</li>
 <li>段落の中の空行で、さらに段落を分けます。</li>
@@ -649,7 +681,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 </tr>
 </tbody>
 </table>
-<h3>5.5 文字種・記号(12項目)</h3>
+<h3>5.5 文字種・記号(13項目)</h3>
 <table>
 <thead>
 <tr>
@@ -685,6 +717,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <tr>
 <td>絵文字/千字</td>
 <td>k(Unicode の Extended_Pictographic の文字の数)</td>
+</tr>
+<tr>
+<td>カスタム絵文字/千字</td>
+<td>k(カスタム絵文字(2.5)の数)</td>
 </tr>
 <tr>
 <td>w・草/千字</td>
@@ -2302,7 +2338,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <p>どちらも、文体の総合点には含めません。</p>
 <h2>9. 結果画面の各表示</h2>
 <h3>9.0 群と基準</h3>
-<p>文章は群に分けて入力し、どれか1つの群を基準にします。最初の画面には群が1つあり、それが基準です。基準の群を削除すると、残った群の先頭が基準になります。群は、並べ替え、統合(すべての文章を別の群に移して削除)、削除ができます。文章は、札をドラッグして別の群に移すか、「+ 群を追加」に落として新しい群に分けます。札をクリックすると、分析に使う本文(第2節で取り出したもの)を表示し、コピー、移動、編集ができます。編集は、入力したときの形(テキスト・HTML・Markdown)のまま行います。保存ファイルから読み込んだ文章は、本文がないため編集できません。</p>
+<p>文章は群に分けて入力し、どれか1つの群を基準にします。最初の画面には群が1つあり、それが基準です。基準の群を削除すると、残った群の先頭が基準になります。群は、並べ替え、統合(すべての文章を別の群に移して削除)、削除ができます。文章は、札をドラッグして別の群に移すか、「+ 群を追加」に落として新しい群に分けます。札をクリックすると、分析に使う本文(第2節で取り出したもの)を表示し、コピー、移動、編集ができます。編集は、入力したときの形(テキスト・HTML・Markdown)のまま行います。保存ファイルから読み込んだ文章は、本文がないため編集できません。URL のあるものは「再取得」で本文を取り直せます。</p>
 <p>基準以外の群に文章がない場合は、基準の群だけを分析します。</p>
 <p>群と文章には備考を書けます。備考は分析には使わず、保存ファイルと結果の zip、CSV に残します。群の備考は結果画面の群の名前の下にも表示します。</p>
 <p>画面の右下のボタンでメニューを開き、入力画面では各群、ユーザー辞書、分析、結果の読み込みへ、結果画面では各群、群どうしの表、散布図、樹形図、ワードクラウド、共起ネットワークへ移動します。その下のボタンで一番上に戻ります。</p>
@@ -2404,6 +2440,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <p>「この群の結果を保存」は、<code>&lt;群の名前&gt;-v&lt;版&gt;.json</code>(名前のない群は <code>A-v&lt;版&gt;.json</code> のように記号)に、文章ごとに次の内容を記録します。群の備考とユーザー辞書も記録します。本文は含みません。</p>
 <ul>
 <li>名前、備考、タイトル、形式、字数、冒頭10字</li>
+<li>URL から取得した文章は、その URL(プロフィールの投稿は、束ねた何本目か)</li>
 <li>本文のハッシュ(本文から空白類をすべて除いた文字列の SHA-256)</li>
 <li>記事の構造とタイトル・キャプションの項目の値</li>
 <li>全体・前半・後半の単位ごとに、すべての数値の観点の項目の値、ワードクラウドの語と出現数、品詞の並び・機能語の並び・論述の順序・評価語の結びつきの記号の列、助詞・語尾の部分文字列と出現数、強調・装飾の範囲</li>
@@ -2435,11 +2472,12 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 </tr>
 <tr>
 <td><code>&lt;群&gt;/&lt;番号&gt;.json</code></td>
-<td>名前、備考、番号、群、冒頭10字、形式、字数、本文のハッシュ、文章別の同一筆者の確率・総合点・基準との近さ、全項目の値。<code>load</code> には 10.1 と同じ値を記録します</td>
+<td>名前、備考、番号、群、URL、冒頭10字、形式、字数、本文のハッシュ、文章別の同一筆者の確率・総合点・基準との近さ、全項目の値。<code>load</code> には 10.1 と同じ値を記録します</td>
 </tr>
 </tbody>
 </table>
 <p>この zip は、文章の入力欄にそのまま読み込めます。各フォルダの文章は空いている群(なければ新しい群)に、群の名前とともに戻り、基準だった群が基準になります。ユーザー辞書が今の辞書と違う場合は、置き換えるかを確かめます。</p>
+<p>保存ファイルの形式や解析器が今の版と違って読み込めない場合、すべての文章に URL があれば、今の版で URL から取り直します(履歴の復元も同じです)。本文のハッシュが保存時と違う文章があれば、その本数を知らせます。URL のない文章を含む場合は、作成した版に切り替えて開くかを確かめます。</p>
 <p>分析するたびに、入力(分析名、群、文章の本文、備考、ユーザー辞書)をブラウザの IndexedDB に残します。最新の20件をメニューの「履歴」から復元でき、復元すると分析をやり直します。サーバーには送りません。</p>
 <p>「表を保存」は、群ごとの数字、特徴、文章の一覧を <code>table-v&lt;版&gt;.csv</code> として保存します。</p>
 <h3>10.3 同じ文章の判定</h3>

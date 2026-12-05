@@ -54,7 +54,8 @@ details.rs{margin:1.1rem 0 .3rem}details.rs>summary{cursor:pointer;font-weight:7
 .chip{cursor:grab}.chip b.open{cursor:pointer}
 .udc>summary{cursor:pointer}.udr{display:grid;grid-template-columns:1fr 1fr 7rem 1.2rem;gap:.4rem;align-items:center;font-size:.9rem;margin:.15rem 0}.udr a{color:var(--dim);cursor:pointer}
 .udc .prow input,.udc .prow select{min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
-dialog#viewer,dialog#hist{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
+#sites table{border-collapse:collapse;width:100%;margin-top:.4rem}#sites td,#sites th{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:left;vertical-align:top}
+dialog#viewer,dialog#hist,dialog#sites,dialog#human{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
 .vh{display:flex;align-items:center;gap:.5rem}.vh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vmove{font:inherit;border:1px solid var(--line);border-radius:6px}
 .grp>summary{grid-template-columns:1fr auto}.nl{text-align:right}.gb{border-color:#b9c9de}
 .arow.c{grid-template-columns:1fr 3rem;max-width:420px}.arow.f{grid-template-columns:minmax(5rem,12rem) 1fr 3rem}details.ft>summary{list-style:none;cursor:pointer}details.ft>summary::-webkit-details-marker{display:none}details.ft>summary .t::after{content:" ▸";color:var(--dim)}details.ft[open]>summary .t::after{content:" ▾"}
@@ -81,8 +82,15 @@ dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;borde
  </details>
  <div class="runbar"><button type="button" class="primary" id="run">分析</button><span id="status" class="dim small"></span></div>
 </section>
+<dialog id="human"><div class="vh"><h2>確認</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div><div class="hbox" style="margin-top:.6rem;min-height:70px"></div></dialog>
+<dialog id="sites"><div class="vh"><h2>対応サイト</h2><span style="flex:1"></span><button type="button" class="x" title="閉じる" onclick="this.closest('dialog').close()">✕</button></div>
+ <table class="small"><tr><th>サイト</th><th>URL</th></tr>
+ <tr><td>note・Ameba・はてなブログ・Zenn・Qiita・WordPress・MediaWiki</td><td>記事</td></tr>
+ <tr><td>Bluesky・Mastodon・Misskey</td><td>投稿・プロフィール(最新100件)</td></tr>
+ <tr><td>X・Threads</td><td>投稿</td></tr>
+ <tr><td>その他のサイト</td><td>記事</td></tr></table></dialog>
 <dialog id="hist"><div class="vh"><h2>履歴</h2><span style="flex:1"></span><button type="button" class="x hclose" title="閉じる">✕</button></div><div class="hl"></div></dialog>
-<dialog id="viewer"><div class="vh"><h2></h2><select class="vmove small" aria-label="移動"></select><button type="button" class="sm vedit">編集</button><button type="button" class="sm vsave" hidden>保存</button><button type="button" class="sm vcopy">コピー</button><button type="button" class="x vclose" title="閉じる">✕</button></div><input class="memo vmemo" placeholder="備考" aria-label="文章の備考"><span class="vst dim small"></span><pre></pre><textarea hidden aria-label="本文"></textarea></dialog>
+<dialog id="viewer"><div class="vh"><h2></h2><select class="vmove small" aria-label="移動"></select><button type="button" class="sm vre" hidden>再取得</button><button type="button" class="sm vedit">編集</button><button type="button" class="sm vsave" hidden>保存</button><button type="button" class="sm vcopy">コピー</button><button type="button" class="x vclose" title="閉じる">✕</button></div><input class="memo vmemo" placeholder="備考" aria-label="文章の備考"><span class="vst dim small"></span><pre></pre><textarea hidden aria-label="本文"></textarea></dialog>
 
 <div class="fab"><div id="fmenu" hidden></div><button type="button" id="fmb" title="メニュー" aria-label="メニュー">☰</button><button type="button" id="ftop" title="一番上へ" aria-label="一番上へ">↑</button></div>
 <input type="file" id="zipin" hidden accept=".zip">
@@ -144,7 +152,7 @@ const SHA=t=>crypto&&crypto.subtle?crypto.subtle.digest('SHA-256',new TextEncode
 const uniq=(o,nm)=>{let base=nm,k=2;while(o.items.some(x=>x.name===nm))nm=base+'('+k+++')';return nm};
 function addItem(o,it){const art=Stylo.parseArticle(it.text,{format:it.fmt&&it.fmt!=='auto'?it.fmt:'auto'}),b=Stylo.norm(art.body);if(!b.length)return false;
  const nm=uniq(o,(it.name||art.title||b.slice(0,12)).trim());
- const x={name:nm,short:it.short||'',text:it.text,fmt:it.fmt||'auto',len:b.length,head:b.slice(0,10),hash:null};x.hashP=SHA(b).then(h=>x.hash=h);o.items.push(x);return true}
+ const x={name:nm,short:it.short||'',text:it.text,fmt:it.fmt||'auto',len:b.length,head:b.slice(0,10),hash:null,url:it.url||null,part:it.part||null};x.hashP=SHA(b).then(h=>x.hash=h);o.items.push(x);return true}
 const letter=o=>{const i=GS.indexOf(o);return i<26?String.fromCharCode(65+i):'G'+(i+1)};
 function chips(o){o.chipsEl.innerHTML=o.items.map((x,i)=>`<span class="chip" draggable="true" data-i="${i}" title="冒頭: ${ESC(x.head)}"><i class="mkb">${ESC(letter(o)+(i+1))}</i><b class="open">${ESC(x.name)}</b> ${x.len}字${x.frozen&&!x.text?' <span class="dim small">結果のみ</span>':''}<a data-i="${i}" title="削除">✕</a></span>`).join('');
  o.countEl.textContent=o.items.length+'本';dirty()}
@@ -152,10 +160,10 @@ function status(){$('#status').textContent=''}
 const gLabel=o=>letter(o)+(o.custom?' '+o.name:'');
 function setName(o,name){const cu=!/^群\d+$/.test(name)&&name!=='基準';if(!cu||o.custom)return;o.name=name;o.custom=true;o.el.querySelector('.gname').value=name}
 async function freezeItem(x){if(x.frozen)return x.frozen;if(!Stylo.hasTokenizer())throw new Error('辞書の読み込み後に保存できます');await new Promise(r=>setTimeout(r,20));
- const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});await x.hashP;x.frozen={...Stylo.freeze(art,x.name),hash:x.hash};return x.frozen}
+ const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});await x.hashP;x.frozen={...Stylo.freeze(art,x.name),hash:x.hash,url:x.url||null,part:x.part||null};return x.frozen}
 function writeFrozen(name,unit,recs,memo){dlFile(SAFE(name)+'-v'+Stylo.VERSION+'.json',encF({app:'stylo-check',kind:'frozen',unit,name,memo:memo||'',fmtVer:Stylo.FEATURE_FORMAT,service:{name:'MNT',version:Stylo.VERSION},tokenizer:Stylo.TOKENIZER,userdict:UD,created:new Date().toISOString(),articles:recs}),'application/json')}
-function recOf(x,nm){if(!x.rec)x.rec=Stylo.freeze(x.art,nm);return{...x.rec,name:nm,short:x.short||'',hash:x.hash||x.rec.hash||null,memo:x.memo||''}}
-function addFrozen(o,rec){o.items.push({name:uniq(o,rec.name),short:rec.short||'',frozen:rec,fmt:rec.fmt,len:rec.len,head:rec.head,hash:rec.hash||null,memo:rec.memo||''})}
+function recOf(x,nm){if(!x.rec)x.rec=Stylo.freeze(x.art,nm);return{...x.rec,name:nm,short:x.short||'',hash:x.hash||x.rec.hash||null,memo:x.memo||'',url:x.url||x.rec.url||null,part:x.part||x.rec.part||null}}
+function addFrozen(o,rec){o.items.push({name:uniq(o,rec.name),short:rec.short||'',frozen:rec,fmt:rec.fmt,len:rec.len,head:rec.head,hash:rec.hash||null,memo:rec.memo||'',url:rec.url||null,part:rec.part||null})}
 function loadFrozen(o,j,fname){if(j.fmtVer!==Stylo.FEATURE_FORMAT||j.tokenizer!==Stylo.TOKENIZER)throw Object.assign(new Error(fname+': この版では読み込めません(作成: MNT v'+((j.service||{}).version||'?')+' / 現在: v'+Stylo.VERSION+')'),{old:j,fname});
  if(!j.articles||!j.articles.length)throw new Error(fname+': 文章がありません');
  // 版の2桁目・3桁目だけが違うファイルは、点数が変わらないため、そのまま読み込む(docs/release.md)
@@ -213,7 +221,12 @@ async function loadResultZip(f){const files=await readZip(await f.arrayBuffer())
  const groups=(all.groups||[]).map(g=>({...mk(g.raw||g.name,recs(g.folder)),memo:g.備考||''}));if(!groups.some(g=>g.articles.length))throw new Error(f.name+': 読み込める文章がありません');
  return{all,groups,base:Math.max(0,(all.groups||[]).findIndex(g=>g.base)),ud}}
 async function addZip(f){let z;try{z=await loadResultZip(f)}catch(e){alert(e.message);return}
- const j0=z.groups[0];if(j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER){
+ const j0=z.groups[0];if((j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER)&&z.groups.every(g=>!g.articles.length||allUrl(g.articles))){
+  if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;
+  const empty=GS.filter(g=>!g.items.length),cache=new Map(),res=[];let baseO=null;
+  for(const[i,g]of z.groups.entries()){if(!g.articles.length)continue;const o=empty.shift()||newGroup();if(i===z.base)baseO=o;setName(o,g.name);if(g.memo&&!o.memo){o.memo=g.memo;o.el.querySelector('.gmi').value=g.memo}res.push(await refetch(o,g.articles,cache))}
+  if(baseO)setBase(baseO);marks();dirty();refetchMsg(res);return}
+ if(j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER){
   const v=(j0.service||{}).version,path=verPath(v,await loadVers());
   if(!path||path===curPath()){alert(f.name+': この版では読み込めません(作成: MNT v'+(v||'?')+' / 現在: v'+Stylo.VERSION+')');return}
   if(!confirm(f.name+' は MNT v'+v+' で作られています。\nv'+v+' に切り替えて開きますか?'))return;
@@ -233,13 +246,37 @@ async function addFiles(o,files){let n=0,bad=[],olds=[];
    if(fj&&fj.app==='stylo-check'&&fj.kind==='userdict'){udOffer(fj.words,f.name);continue}
    let it=null;try{it=jsonItems(JSON.parse(tx))}catch(e){}if(!it||!it.length){bad.push(f.name);continue}for(const x of it)if(addItem(o,{...x,name:x.name||base+'-'+(n+1)}))n++;continue}
   const fmt=/^html?$/.test(ext)?'html':/^(md|markdown)$/.test(ext)?'md':'plain';if(addItem(o,{name:base,fmt,text:tx}))n++;else bad.push(f.name)}
+ if(olds.some(e=>allUrl(e.old.articles))){const cache=new Map(),res=[];for(const e of olds.filter(e=>allUrl(e.old.articles))){if(e.old.unit==='group'&&!o.items.length)setName(o,e.old.name);res.push(await refetch(o,e.old.articles,cache))}refetchMsg(res);olds=olds.filter(e=>!allUrl(e.old.articles))}
  chips(o);if(olds.length&&await openInVersion(o,olds))return;for(const e of olds)bad.push(e.message);
  if(bad.length)alert('読み込めなかったファイル: '+bad.join('、'))}
+/* プロフィールから取った投稿は、古い順に約300字ずつ束ねて1本にする(短い文章の校正の範囲) */
+const bundle=P=>{const out=[];let cur=[],n=0;for(const p of [...P].reverse()){cur.push(p);n+=p.replace(/\s/g,'').length;if(n>=300){out.push(cur.join('\n'));cur=[];n=0}}if(n>=50)out.push(cur.join('\n'));return out};
+/* 人間の確認(Cloudflare Turnstile)。サーバーが求めたときだけ出し、確認できたら取り直す */
+let TS=null;
+function humanCheck(){const key=window.MNT_TURNSTILE;if(!key)return Promise.resolve(false);
+ const load=()=>window.turnstile?Promise.resolve():TS||(TS=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=ok;sc.onerror=ng;document.head.appendChild(sc)}));
+ return load().then(()=>new Promise(res=>{const d=$('#human'),box=d.querySelector('.hbox');box.innerHTML='';d.showModal();let done=false;const end=v=>{if(done)return;done=true;d.close();res(v)};
+  d.onclose=()=>end(false);
+  turnstile.render(box,{sitekey:key,callback:async t=>{try{const r=await fetch('/api/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:t})});end(r.ok)}catch(e){end(false)}},'error-callback':()=>end(false)})}),()=>false)}
+async function apiFetch(u){const q=()=>fetch('/api/fetch?url='+encodeURIComponent(u));let r=await q();
+ if(r.status===403){const j=await r.clone().json().catch(()=>({}));if(j.human&&await humanCheck())r=await q()}return r}
 async function addUrls(o,urls,st){const bad=[];let n=0;
  for(let i=0;i<urls.length;i++){st.textContent='取得中… '+(i+1)+'/'+urls.length;
-  try{const r=await fetch('/api/fetch?url='+encodeURIComponent(urls[i])),j=await r.json();if(!r.ok||!j.html){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
-   if(addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html'}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
+  try{const r=await apiFetch(urls[i]),j=await r.json();if(!r.ok||!(j.html||j.posts)){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
+   if(j.posts){bundle(j.posts).forEach((t,k)=>{if(addItem(o,{name:(j.title||'投稿')+' '+(k+1),text:t,fmt:'plain',url:urls[i],part:k+1}))n++});continue}
+   if(addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html',url:urls[i]}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
  chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.join('\n'))}
+/* 版の違いで読み込めない保存ファイルは、URL から取った文章なら取り直す */
+const allUrl=A=>!!A&&A.length>0&&A.every(r=>r&&r.url);
+async function fetchText(r,cache){let j=cache.get(r.url);if(!j){const q=await apiFetch(r.url);j=await q.json();if(!q.ok)throw new Error(j.error||'失敗');cache.set(r.url,j)}
+ return r.part?(j.posts?bundle(j.posts)[r.part-1]:null):j.html?MNTExtract(j.url||r.url,j.html):null}
+async function refetch(o,recs,cache){const bad=[];let n=0,chg=0;
+ for(const r of recs){try{const t=await fetchText(r,cache);
+  if(!t||!addItem(o,{name:r.name,short:r.short,text:t,fmt:r.part?'plain':'html',url:r.url,part:r.part})){bad.push(r.url);continue}
+  const x=o.items[o.items.length-1];x.memo=r.memo||'';await x.hashP;if(r.hash&&x.hash!==r.hash)chg++;n++}catch(e){bad.push(r.url)}}
+ chips(o);return{n,bad,chg}}
+function refetchMsg(res){const bad=res.flatMap(r=>r.bad),chg=res.reduce((a,r)=>a+r.chg,0),m=[];
+ if(chg)m.push('URL から取り直した文章のうち '+chg+' 本は、保存時と本文が変わっています');if(bad.length)m.push('取り直せなかったURL:\n'+bad.join('\n'));if(m.length)alert(m.join('\n\n'))}
 /* 文章の移動(群の間)・分離(新しい群へ) */
 function moveItem(from,i,to){if(!to||to===from)return;const x=from.items.splice(i,1)[0];x.name=uniq(to,x.name);to.items.push(x);chips(from);chips(to);dirty()}
 let DRAG=null;
@@ -248,7 +285,7 @@ function card(o){const el=document.createElement('div');el.className='card';
  <input class="memo gmi" placeholder="備考" aria-label="群の備考">
  <div class="chips"></div>
  <div class="drop">ファイルをここへ ・ <label class="lnk">選ぶ<input type="file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,.json,.zip"></label></div>
- <div class="prow urlrow"><input class="purl" type="url" placeholder="URL (note・Ameba・はてなブログ・Zenn・Qiita・WordPress)" aria-label="URL"><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
+ <div class="prow urlrow"><input class="purl" type="url" placeholder="URL" aria-label="URL"><button type="button" class="sm qsite" style="flex:none" title="対応サイト" aria-label="対応サイト">?</button><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
  <div class="dim small ust" style="margin-top:.2rem"></div>
  <div class="paste"><input class="ptitle" placeholder="タイトル" aria-label="タイトル" style="width:100%;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin-bottom:.4rem"><textarea placeholder="本文(テキスト・HTML・Markdown)"></textarea><div class="prow"><button type="button" class="sm addb" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">追加</button><span class="dim small pst"></span></div></div>`;
  $('#groups').appendChild(el);o.el=el;o.chipsEl=el.querySelector('.chips');o.countEl=el.querySelector('.cnt');
@@ -274,7 +311,7 @@ function card(o){const el=document.createElement('div');el.className='card';
  el.querySelector('.addb').onclick=()=>{if(!ta.value.trim())return;const tt=pa.querySelector('.ptitle');if(addItem(o,{name:tt.value.trim(),text:ta.value,fmt:'auto'})){ta.value='';tt.value='';fit();chips(o)}else alert('本文を読み取れませんでした')};
  const ui=el.querySelector('.purl'),ust=el.querySelector('.ust'),go=async()=>{const u=ui.value.trim();if(!u)return;if(!/^https?:\/\/\S+$/.test(u)){ust.textContent='URLの形ではありません';return}
   await addUrls(o,[u],ust);if(ust.textContent.startsWith('1本'))ui.value=''};
- el.querySelector('.geturl').onclick=go;ui.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+ el.querySelector('.geturl').onclick=go;el.querySelector('.qsite').onclick=()=>$('#sites').showModal();ui.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
  chips(o)}
 function setBase(o){BASE=o;GS.forEach(g=>{g.el.classList.toggle('base',g===o);g.el.querySelector('.isb input').checked=g===o});dirty()}
 function marks(){GS.forEach((g,i)=>{g.el.querySelector('.gm').textContent=letter(g);
@@ -282,13 +319,17 @@ function marks(){GS.forEach((g,i)=>{g.el.querySelector('.gm').textContent=letter
  const one=GS.length<2;GS.forEach(g=>{g.el.querySelector('.isb').hidden=one;g.el.querySelector('.mg').hidden=one;g.el.querySelector('.up').hidden=one;g.el.querySelector('.dn').hidden=one});status()}
 function newGroup(name){const def='群'+(++gseq),cu=!!name&&!/^群\d+$/.test(name);const o={def,custom:cu,name:cu?name:def,items:[]};GS.push(o);card(o);if(!BASE)setBase(o);marks();return o}
 /* 全文の表示・コピー・移動 */
-function viewer(o,i){const x=o.items[i];if(!x)return;const v=$('#viewer'),pre=v.querySelector('pre'),ta=v.querySelector('textarea'),bodyOf=()=>x.text?Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}).body:null;let body=bodyOf();
+function viewer(o,i){const x=o.items[i];if(!x)return;const v=$('#viewer'),pre=v.querySelector('pre'),ta=v.querySelector('textarea'),bodyOf=()=>x.text?Stylo.showEmoji(Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}).body):null;let body=bodyOf();
  const head=()=>{v.querySelector('h2').textContent=letter(o)+(o.items.indexOf(x)+1)+' '+x.name};head();
  {const m=v.querySelector('.vmemo');m.value=x.memo||'';m.oninput=()=>{x.memo=m.value}}
- pre.textContent=body==null?'保存ファイルから読み込んだ文章のため、本文はありません。':body;pre.hidden=false;ta.hidden=true;
- v.querySelector('.vcopy').hidden=body==null;v.querySelector('.vedit').hidden=body==null;v.querySelector('.vsave').hidden=true;
+ pre.textContent=body==null?'保存ファイルから読み込んだ文章のため、本文はありません。'+(x.url?'\n'+x.url:''):body;pre.hidden=false;ta.hidden=true;
+ v.querySelector('.vcopy').hidden=body==null;v.querySelector('.vre').hidden=body!=null||!x.url;v.querySelector('.vedit').hidden=body==null;v.querySelector('.vsave').hidden=true;
  /* 編集: 入力したとおりの形(テキスト・HTML・Markdown)で直す */
  v.querySelector('.vedit').onclick=()=>{ta.value=x.text;ta.hidden=false;pre.hidden=true;v.querySelector('.vedit').hidden=true;v.querySelector('.vsave').hidden=false;v.querySelector('.vst').textContent='';ta.focus()};
+ v.querySelector('.vre').onclick=async()=>{const st=v.querySelector('.vst');st.textContent='取得中…';let t=null;try{t=await fetchText(x,new Map())}catch(e){}
+  const art=t&&Stylo.parseArticle(t,{format:x.part?'plain':'html'}),b=art?Stylo.norm(art.body):'';if(!b.length){st.textContent='取得できませんでした';return}
+  const old=x.hash;x.text=t;x.fmt=x.part?'plain':'html';x.len=b.length;x.head=b.slice(0,10);x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);await x.hashP;chips(o);dirty();
+  body=bodyOf();pre.textContent=body;v.querySelector('.vre').hidden=true;v.querySelector('.vcopy').hidden=false;v.querySelector('.vedit').hidden=false;st.textContent=old&&old!==x.hash?'取得しました(保存時と本文が違います)':'取得しました'};
  v.querySelector('.vsave').onclick=()=>{const t=ta.value,art=Stylo.parseArticle(t,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}),b=Stylo.norm(art.body);if(!b.length){v.querySelector('.vst').textContent='本文を読み取れませんでした';return}
   if(t!==x.text){x.text=t;x.len=b.length;x.head=b.slice(0,10);x.hash=null;x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);chips(o);dirty()}
   body=bodyOf();pre.textContent=body;pre.hidden=false;ta.hidden=true;v.querySelector('.vedit').hidden=false;v.querySelector('.vsave').hidden=true;v.querySelector('.vst').textContent='保存しました'};
@@ -350,7 +391,7 @@ const hTx=async(mode,f)=>{const db=await hDB();return new Promise((ok,ng)=>{cons
 const hAll=()=>hTx('readonly',(s,set)=>{const r=s.getAll();r.onsuccess=()=>set(r.result)});
 const hSig=e=>JSON.stringify([e.name,e.base,e.groups]);
 function snapOf(){return{at:0,ver:Stylo.VERSION,fmtVer:Stylo.FEATURE_FORMAT,tok:Stylo.TOKENIZER,name:$('#aname').value.trim(),base:GS.indexOf(BASE),ud:UD,
- groups:GS.map(g=>({name:g.custom?g.name:'',memo:g.memo||'',items:g.items.map(x=>x.text?{name:x.name,short:x.short||'',text:x.text,fmt:x.fmt,memo:x.memo||''}:{frozen:{...x.frozen,name:x.name,memo:x.memo||''}})}))}}
+ groups:GS.map(g=>({name:g.custom?g.name:'',memo:g.memo||'',items:g.items.map(x=>x.text?{name:x.name,short:x.short||'',text:x.text,fmt:x.fmt,memo:x.memo||'',url:x.url||null,part:x.part||null}:{frozen:{...x.frozen,name:x.name,memo:x.memo||''}})}))}}
 async function hSave(e){try{e.at=Date.now();const all=await hAll(),last=all[all.length-1];if(last&&hSig(last)===hSig(e))e.id=last.id;
  await hTx('readwrite',s=>{s.put(e);all.filter(x=>x.id!==e.id).slice(0,Math.max(0,all.length+(e.id?0:1)-HMAX)).forEach(x=>s.delete(x.id))})}catch(err){console.warn(err)}}
 async function hShow(){const d=$('#hist'),l=d.querySelector('.hl');let all=[];try{all=(await hAll()).reverse()}catch(e){}
@@ -360,13 +401,13 @@ async function hShow(){const d=$('#hist'),l=d.querySelector('.hl');let all=[];tr
   if(r){if((LAST||GS.some(o=>o.items.length))&&!confirm('入力中の内容を、この分析に置き換えますか?'))return;d.close();hRestore(all[+r.dataset.r])}};
  if(!d.open)d.showModal()}
 $('#hist .hclose').onclick=()=>$('#hist').close();
-function hRestore(e){GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value=e.name||'';
- const same=e.fmtVer===Stylo.FEATURE_FORMAT&&e.tok===Stylo.TOKENIZER;let skip=0;
- e.groups.forEach(g=>{const o=newGroup(g.name||undefined);o.memo=g.memo||'';o.el.querySelector('.gmi').value=o.memo;
-  g.items.forEach(x=>{if(x.frozen){if(same)addFrozen(o,x.frozen);else skip++}else if(addItem(o,x))o.items[o.items.length-1].memo=x.memo||''});chips(o)});
+async function hRestore(e){GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value=e.name||'';
+ const same=e.fmtVer===Stylo.FEATURE_FORMAT&&e.tok===Stylo.TOKENIZER,cache=new Map(),res=[];let skip=0;
+ for(const g of e.groups){const o=newGroup(g.name||undefined);o.memo=g.memo||'';o.el.querySelector('.gmi').value=o.memo;
+  for(const x of g.items){if(x.frozen){if(same)addFrozen(o,x.frozen);else if(x.frozen.url)res.push(await refetch(o,[x.frozen],cache));else skip++}else if(addItem(o,x))o.items[o.items.length-1].memo=x.memo||''}chips(o)}
  if(!GS.length)newGroup();setBase(GS[e.base]||GS[0]);marks();showIn();if(e.ud)udOffer(e.ud,'この分析');
- if(skip)alert('保存ファイルから読み込んだ文章 '+skip+' 本は、この版では復元できません(作成: MNT v'+e.ver+')');run()}
-const mk=(pre,x,lb)=>{if(!x.text){const t=Stylo.thaw(x.frozen,pre+x.name);t.rec=x.frozen;t.short='';t.disp=lb;t.hash=x.hash;t.memo=x.memo||'';return t}const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});return{name:pre+x.name,short:'',disp:lb,text:art.body,art,len:Stylo.norm(art.body).length,head:Stylo.norm(art.body).slice(0,10),hash:x.hash,memo:x.memo||''}};
+ refetchMsg(res);if(skip)alert('保存ファイルから読み込んだ文章 '+skip+' 本は、この版では復元できません(作成: MNT v'+e.ver+')');run()}
+const mk=(pre,x,lb)=>{if(!x.text){const t=Stylo.thaw(x.frozen,pre+x.name);t.rec=x.frozen;t.short='';t.disp=lb;t.hash=x.hash;t.memo=x.memo||'';t.url=x.url;t.part=x.part;return t}const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});return{name:pre+x.name,short:'',disp:lb,text:art.body,art,len:Stylo.norm(art.body).length,head:Stylo.norm(art.body).slice(0,10),hash:x.hash,memo:x.memo||'',url:x.url,part:x.part}};
 const fmtOf=x=>x.art&&x.art.format||'plain';
 const lenAvg=a=>mean(a.map(x=>x.len));
 /* 基準 ref と群 items を比べた総合点(類似度)と、同一筆者の確率 */
@@ -580,7 +621,7 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
    傾向:T?{点数:rd(T.score),特徴量:T.all.map(y=>({観点:y.fam,名前:y.name,基準の平均:rd(y.mA),群の平均:rd(y.mB),標準化した差:rd(y.d)}))}:null,
    話題・立場:r.stance?{話題の類似:rd(r.stance.sim),立場の近さ:rd(r.stance.Tc)}:null})]);
   L.grp[k].forEach((i,j)=>{const x=L.allI[i],nm=x.name.replace(/^[^・]*・/,''),s=r.per?r.per[j]:null,nv=nmk?nmk.per[j]:null;
-   files.push([`${dirs[k]}/${SAFE(x.disp||String(j+1))}.json`,J({app:'stylo-check',kind:'result-article',service:svc,名前:nm,備考:x.memo||'',番号:x.disp||null,群:g.name,冒頭10字:x.head,形式:x.art?.format??null,本文字数:x.len,本文のハッシュ:x.hash||null,
+   files.push([`${dirs[k]}/${SAFE(x.disp||String(j+1))}.json`,J({app:'stylo-check',kind:'result-article',service:svc,名前:nm,備考:x.memo||'',番号:x.disp||null,群:g.name,URL:x.url||null,冒頭10字:x.head,形式:x.art?.format??null,本文字数:x.len,本文のハッシュ:x.hash||null,
     同一筆者の確率:s?rd(s.p):null,総合点:s?rd(s.abs):null,基準との近さ:rd(nv),特徴量:feats(i),load:frz(x,nm)})])})});
  const z=await makeZip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 $('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
