@@ -26,8 +26,8 @@ URL からの取得は、サーバーがページを取得し、ブラウザが�
 
 | 種類 | サイト | 方式 |
 |---|---|---|
-| ブログ | note・Ameba・はてなブログ・はてな匿名ダイアリー・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・Zenn・Qiita・WordPress | ページの HTML から本文の要素を切り出す。Zenn・Qiita・WordPress は API も使う |
-| | note・Ameba・RSS のあるブログのプロフィール・トップ | 最新20件の記事を1本ずつ取得 |
+| ブログ | note・Ameba・はてなブログ・ライブドアブログ・楽天ブログ・FC2ブログ・Seesaaブログ・Blogger・WordPress | ページの HTML から本文の要素を切り出す。WordPress は API も使う。プロフィール・トップの URL は最新20件の記事を1本ずつ取得(記事の一覧は、note は API、Ameba は記事一覧のページ、ほかは RSS・Atom から) |
+| | はてな匿名ダイアリー・Zenn・Qiita | ページの HTML から本文の要素を切り出す。Zenn・Qiita は API も使う |
 | SNS | X・Threads | 投稿の埋め込み用データ(oEmbed など)から取得 |
 | | Bluesky・Mastodon・Misskey | API から取得。プロフィールの URL は最新100件を約300字ずつ束ねる |
 | Wiki・百科事典 | ニコニコ大百科・ピクシブ百科事典・atwiki・WIKIWIKI・Seesaa Wiki・wiki3・PukiWiki・DokuWiki | ページの HTML から本文の要素を切り出す |
@@ -48,7 +48,7 @@ URL からの取得は、サーバーがページを取得し、ブラウザが�
 - 分析、群、文章には備考を書けます。備考は分析に使わず、保存ファイルに残します。
 - 人名などをユーザー辞書に登録すると、1つの語として扱います。辞書は書き出しと読み込みができます。
 - カスタム絵文字は `⟦名前⟧` と書くと、1つの絵文字として扱います。
-- 分析した入力はブラウザに残り、メニューの「履歴」から復元できます(最新20件)。
+- 分析した入力はブラウザに残り、メニューの「履歴」から復元できます(最新20件)。メニューの「リセット」で入力と結果をすべて消せます。
 
 ## 結果の見方
 
@@ -59,7 +59,7 @@ URL からの取得は、サーバーがページを取得し、ブラウザが�
 | 群の数字 | 同一筆者の確率 | 基準との近さ(基準の文章のうち、その群の文章より基準から遠いものの割合) |
 | 文章ごと | 文章別の同一筆者の確率 | 文章別の近さ |
 
-結果画面には、次の項目を表示します。各群から基準を置き換えられます。
+結果画面には、次の項目を表示します。上部の「基準の群」で基準を置き換えられます。
 
 | 項目 | 内容 |
 |---|---|
@@ -136,12 +136,20 @@ npm run verify:fetch      # URL 取得の振り分けと拒否
 npm run verify:version    # 版の番号と辞書の指定の照合
 ```
 
-URL の取得に人間の確認(Cloudflare Turnstile)を使う場合は、Worker のシークレットに `TURNSTILE_SECRET` と `TURNSTILE_SITEKEY` を設定します。
+URL の取得に人間の確認(Cloudflare Turnstile)を使う場合は、Worker の設定の「変数とシークレット」(ビルドの変数ではないほう)に、`TURNSTILE_SECRET` と `TURNSTILE_SITEKEY` を種類「シークレット」で設定します。`/api/verify` を開くと、2つが Worker に届いているかを確かめられます。
 
 各版の変更は [CHANGELOG.md](CHANGELOG.md) に、版の番号の決め方は [docs/release.md](docs/release.md) にまとめています。
 
 ## ライセンス
 
-[MIT License](LICENSE) © 2026 Fufufurkino
+MNT のコードは [MIT License](LICENSE) © 2026 Fufufurkino です。利用・改変・再配布ができます。再配布するときは、著作権表示とライセンスの文を残してください。
 
-形態素解析には [sudachi-wasm333](https://github.com/Benjas333/sudachi-wasm333)(Apache License 2.0)と [SudachiDict](https://github.com/WorksApplications/SudachiDict)(Apache License 2.0、一部は UniDic にもとづく)を使用しています。詳細は [public/NOTICE.md](public/NOTICE.md) を参照してください。校正には[青空文庫](https://www.aozora.gr.jp/)の作品を、特徴の基準値には [ABEJA CC-JA](https://registry.opendata.aws/abeja-cc-ja/)(Common Crawl にもとづく)を使用しました。どちらも本文はリポジトリに含みません。
+次のものは MNT とは別のライセンスに従います(詳細は [public/NOTICE.md](public/NOTICE.md))。
+
+| 対象 | 用途 | ライセンス |
+|---|---|---|
+| sudachi-wasm333 | 形態素解析 | Apache License 2.0 |
+| SudachiDict | 形態素解析の辞書(リポジトリには含まない) | Apache License 2.0。一部は UniDic(BSD) |
+| ABEJA CC-JA | 特徴の基準値と校正(集計した数値のみ) | Common Crawl の利用規約 |
+
+分析する文章の著作権は、それぞれの著者にあります。MNT は本文をサーバーに保存せず、結果ファイルにも本文を含めません(冒頭10字のみ)。

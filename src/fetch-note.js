@@ -1,9 +1,7 @@
 // /api/fetch?url=... : 公開されている文章を中継する。
-// 対応: note / Ameba ブログ / はてなブログ / Zenn / Qiita / WordPress(wordpress.com と、自分で立てたWordPress)の記事、
-// X・Threads の投稿、Bluesky・Mastodon・Misskey の投稿とプロフィール(プロフィールは本人の最新の投稿。返信・再投稿を除く)。
-// ブログのプロフィール・トップ(note・Ameba・RSS/Atom のあるブログ)は、最新の記事の URL の一覧を返す。
-// それ以外の公開サイトはページの HTML を返し、本文の切り出しはブラウザ側(extract.js)が行う。
-// 保存・ログ記録はしない。取得できるのは、上のサイトの文章だけ(SSRF対策のため、ホスト名と転送先を毎回確かめる)。
+// 対応サイト(kindOf)は API やページから文章を取り、それ以外の公開サイトはページの HTML を返す(本文の切り出しはブラウザ側の extract.js)。
+// プロフィールの URL では投稿の一覧、ブログのプロフィール・トップ(note・Ameba・RSS/Atom のあるブログ)では記事の URL の一覧を返す。
+// 保存・ログ記録はしない。公開ホストだけを取得する(SSRF対策のため、ホスト名と転送先を毎回確かめる)。
 const MAX = 3 * 1024 * 1024;
 const UA = "mnt/1.0 (single-article fetch for user)";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

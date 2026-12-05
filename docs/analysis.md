@@ -1,6 +1,6 @@
 # 分析項目
 
-この文書は、MNT v1.0.0 が文章から何を取り出し、どう計算して、画面に何を表示しているかを、省略せずに記載したものです。記載の内容は `public/core.js`、`public/index.html`、`public/extract.js`、`public/morph.js`、`src/fetch-note.js` の実装と一致させています。式の一部は `tests/verify.js` が独立に実装し直して照合しています([計算式](method.md))。
+この文書は、MNT が文章から何を取り出し、どう計算して、画面に何を表示しているかを、省略せずに記載したものです。記載の内容は `public/core.js`、`public/index.html`、`public/extract.js`、`public/morph.js`、`src/fetch-note.js` の実装と一致させています。式の一部は `tests/verify.js` が独立に実装し直して照合しています([計算式](method.md))。
 
 ## 目次
 
@@ -30,7 +30,7 @@
 
 ### 1.2 URL
 
-URL 欄には、改行か空白で区切って複数の URL を入れられ、順に取得します。取得できなかった URL は欄に残します。URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML(プロフィールの URL では投稿の一覧)を返します。サーバーは取得した内容を保存も記録もしません。
+URL 欄には、改行か空白で区切って複数の URL を入れられ、順に取得します。取得できなかった URL は欄に残します。URL は、サーバーの `/api/fetch` が取得し、ブラウザに HTML を返します(プロフィールの URL では投稿の一覧、ブログのプロフィール・トップでは記事の URL の一覧、pixiv と GROWI では本文)。サーバーは取得した内容を保存も記録もしません。
 
 **取得するURLの条件**
 
@@ -39,7 +39,7 @@ URL 欄には、改行か空白で区切って複数の URL を入れられ、�
 - ホスト名が `localhost`、`local`、`localdomain`、`internal`、`intranet`、`lan`、`home`、`corp`、`test`、`invalid`、`example` で終わらないこと
 - ホスト名が英小文字・数字・`.`・`-` だけでできていること
 
-サーバーに Cloudflare Turnstile の鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。
+Worker に `TURNSTILE_SECRET` と `TURNSTILE_SITEKEY` の両方が設定されているときは、取得の前に人間の確認(Cloudflare Turnstile)を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。`/api/verify` を GET で開くと、2つが設定されているかを true/false で返します(値は返しません)。
 
 転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。
 
@@ -47,9 +47,9 @@ URL 欄には、改行か空白で区切って複数の URL を入れられ、�
 
 | サイト | 対象のURL | 取得方法 |
 |---|---|---|
-| note | ホスト名が `note.com` または `*.note.com` | ページの HTML |
-| Ameba ブログ | ホスト名が `ameblo.jp` または `s.ameblo.jp` | ページの HTML |
-| はてなブログ | ホスト名が `*.hatenablog.com`、`*.hatenablog.jp`、`*.hateblo.jp`、`*.hatenadiary.jp`、`*.hatenadiary.com`、`*.hatenadiary.org` | ページの HTML |
+| note | ホスト名が `note.com` または `*.note.com` | ページの HTML。`note.com/<ユーザー>` は記事の一覧(下記) |
+| Ameba ブログ | ホスト名が `ameblo.jp` または `s.ameblo.jp` | ページの HTML。`ameblo.jp/<ユーザー>/` は記事の一覧(下記) |
+| はてなブログ | ホスト名が `*.hatenablog.com`、`*.hatenablog.jp`、`*.hateblo.jp`、`*.hatenadiary.jp`、`*.hatenadiary.com`、`*.hatenadiary.org` | ページの HTML。トップ(パスが `/`)は記事の一覧(下記) |
 | Zenn | `zenn.dev/<ユーザー>/articles/<スラッグ>` | ページの HTML。使えなければ `https://zenn.dev/api/articles/<スラッグ>` の `title` と `body_html` |
 | Qiita | `qiita.com/<ユーザー>/items/<16進のID>` | ページの HTML。使えなければ `https://qiita.com/api/v2/items/<ID>` の `title` と `rendered_body` |
 | はてな匿名ダイアリー・小説家になろう・カクヨム・ハーメルン・アルファポリス・エブリスタ・ノベルアップ+・占いツクール・ニコニコ大百科・ピクシブ百科事典 | ホスト名が `anond.hatelabo.jp`、`ncode.syosetu.com`・`novel18.syosetu.com`、`kakuyomu.jp`、`syosetu.org`、`alphapolis.co.jp`、`estar.jp`、`novelup.plus`、`uranai.nosv.org`、`dic.nicovideo.jp`、`dic.pixiv.net` | ページの HTML |
@@ -65,7 +65,7 @@ URL 欄には、改行か空白で区切って複数の URL を入れられ、�
 | Mastodon・Misskey など | パスが `/@<ユーザー>`、`/@<ユーザー>/<ID>`、`/notes/<ID>`、`/users/<ユーザー>`、`/users/<ユーザー>/statuses/<ID>` | `/.well-known/nodeinfo` のソフト名で判断し、Mastodon 系は `/api/v1/statuses/<ID>`、`/api/v1/accounts/lookup` と `/api/v1/accounts/<ID>/statuses`(返信・再投稿を除く)、Misskey 系は `/api/notes/show`、`/api/users/show` と `/api/users/notes`(返信・リノートを除く) |
 | MediaWiki | `generator` が MediaWiki のページ | ページの `EditURI` の `api.php` に `action=parse` で `wgPageName` のページを問い合わせた `text` |
 | GROWI | HTML に `growi` を含むページ | `/_api/v3/page`(`pageId` または `path`)の `page.revision.body`(Markdown)。公開されている wiki だけ |
-| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。`script`(構造化データ `application/ld+json` を除く)・`style`・`noscript`・`template`・`svg`・`iframe`・`object`・`embed` の要素と HTML のコメントは除いて返します |
+| その他 | 上記以外の公開ホスト | WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。`script`(構造化データ `application/ld+json` を除く)・`style`・`noscript`・`template`・`svg`・`iframe`・`object`・`embed` の要素と HTML のコメントは除いて返します。トップ(パスが `/`)で RSS・Atom があれば記事の一覧(下記) |
 
 - ブログのプロフィール・トップの URL では、サーバーは最新の記事の URL を20件まで返し、ブラウザがそれぞれを上の表のとおりに1本ずつ取得して、1記事を1つの文章にします。
   - note: `note.com/<ユーザー>` の `https://note.com/api/v2/creators/<ユーザー>/contents?kind=note&page=<番号>`(5ページまで)の `key` から `note.com/<ユーザー>/n/<key>`
@@ -934,7 +934,7 @@ E0 = 0.798 × √(1 ÷ n_Ae + 1 ÷ n_Be) × 1.15
 
 分析、群、文章には備考を書けます。備考は分析には使わず、保存ファイルと結果の zip、CSV に残します。分析の備考は結果画面の上に、群の備考は結果画面の群の名前の下にも表示します。
 
-画面の右下のボタンでメニューを開き、入力画面では各群、ユーザー辞書、分析、結果の読み込みへ、結果画面では各群、群どうしの表、散布図、樹形図、ワードクラウド、共起ネットワークへ移動します。どちらの画面でも、「リセット」で入力と結果をすべて消せます。その下のボタンで一番上に戻ります。
+画面の右下のボタンでメニューを開き、入力画面では群(選ぶと群の一覧)、ユーザー辞書、分析へ移動し、結果の読み込みと履歴を開きます。結果画面では群(選ぶと群の一覧)、群どうしの表、散布図、樹形図、ワードクラウド、共起ネットワークへ移動します。どちらの画面でも、「リセット」で入力と結果をすべて消せます。その下のボタンで一番上に戻ります。
 
 ### 9.1 基準の切り替えと群の数字
 

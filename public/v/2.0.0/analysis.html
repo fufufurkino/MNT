@@ -5,7 +5,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;backgroun
 pre{background:#f5f5f7;padding:.8rem;overflow-x:auto;border-radius:4px}pre code{background:none;padding:0}
 a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 @media (prefers-color-scheme:dark){body{background:#111;color:#e6e6e6}th{background:#222}code,pre{background:#222}th,td{border-color:#444}h2{border-color:#444}a{color:#7ab0ff}}</style></head><body><nav><a href="./">← MNT に戻る</a><a href="analysis.html">分析項目</a><a href="guide.html">結果の解釈</a><a href="calibration.html">校正</a><a href="modern-corpus.html">現代文コーパス</a><a href="method.html">計算式</a></nav><h1>分析項目</h1>
-<p>この文書は、MNT v1.0.0 が文章から何を取り出し、どう計算して、画面に何を表示しているかを、省略せずに記載したものです。記載の内容は <code>public/core.js</code>、<code>public/index.html</code>、<code>public/extract.js</code>、<code>public/morph.js</code>、<code>src/fetch-note.js</code> の実装と一致させています。式の一部は <code>tests/verify.js</code> が独立に実装し直して照合しています(<a href="method.html">計算式</a>)。</p>
+<p>この文書は、MNT が文章から何を取り出し、どう計算して、画面に何を表示しているかを、省略せずに記載したものです。記載の内容は <code>public/core.js</code>、<code>public/index.html</code>、<code>public/extract.js</code>、<code>public/morph.js</code>、<code>src/fetch-note.js</code> の実装と一致させています。式の一部は <code>tests/verify.js</code> が独立に実装し直して照合しています(<a href="method.html">計算式</a>)。</p>
 <h2>目次</h2>
 <ol>
 <li>文章の取得</li>
@@ -30,7 +30,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <li>本文の取り出し後に、本文の字数(空白を除く)が0の文章は、入力しません。</li>
 </ul>
 <h3>1.2 URL</h3>
-<p>URL 欄には、改行か空白で区切って複数の URL を入れられ、順に取得します。取得できなかった URL は欄に残します。URL は、サーバーの <code>/api/fetch</code> が取得し、ブラウザに HTML(プロフィールの URL では投稿の一覧)を返します。サーバーは取得した内容を保存も記録もしません。</p>
+<p>URL 欄には、改行か空白で区切って複数の URL を入れられ、順に取得します。取得できなかった URL は欄に残します。URL は、サーバーの <code>/api/fetch</code> が取得し、ブラウザに HTML を返します(プロフィールの URL では投稿の一覧、ブログのプロフィール・トップでは記事の URL の一覧、pixiv と GROWI では本文)。サーバーは取得した内容を保存も記録もしません。</p>
 <p><strong>取得するURLの条件</strong></p>
 <ul>
 <li><code>https</code> で、ポート番号、ユーザー名、パスワードを含まないこと</li>
@@ -38,7 +38,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <li>ホスト名が <code>localhost</code>、<code>local</code>、<code>localdomain</code>、<code>internal</code>、<code>intranet</code>、<code>lan</code>、<code>home</code>、<code>corp</code>、<code>test</code>、<code>invalid</code>、<code>example</code> で終わらないこと</li>
 <li>ホスト名が英小文字・数字・<code>.</code>・<code>-</code> だけでできていること</li>
 </ul>
-<p>サーバーに Cloudflare Turnstile の鍵が設定されているときは、取得の前に人間の確認を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。</p>
+<p>Worker に <code>TURNSTILE_SECRET</code> と <code>TURNSTILE_SITEKEY</code> の両方が設定されているときは、取得の前に人間の確認(Cloudflare Turnstile)を求めます。確認に通ると、有効期限とその署名だけを入れた Cookie(30分有効)を渡し、その間は確認を省きます。<code>/api/verify</code> を GET で開くと、2つが設定されているかを true/false で返します(値は返しません)。</p>
 <p>転送(リダイレクト)は4回まで追い、転送先にも同じ条件を確かめます。1回の取得の待ち時間は10秒、ページの大きさは3MBまでです。</p>
 <p><strong>サイトごとの取得方法</strong></p>
 <table>
@@ -53,17 +53,17 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <tr>
 <td>note</td>
 <td>ホスト名が <code>note.com</code> または <code>*.note.com</code></td>
-<td>ページの HTML</td>
+<td>ページの HTML。<code>note.com/&lt;ユーザー&gt;</code> は記事の一覧(下記)</td>
 </tr>
 <tr>
 <td>Ameba ブログ</td>
 <td>ホスト名が <code>ameblo.jp</code> または <code>s.ameblo.jp</code></td>
-<td>ページの HTML</td>
+<td>ページの HTML。<code>ameblo.jp/&lt;ユーザー&gt;/</code> は記事の一覧(下記)</td>
 </tr>
 <tr>
 <td>はてなブログ</td>
 <td>ホスト名が <code>*.hatenablog.com</code>、<code>*.hatenablog.jp</code>、<code>*.hateblo.jp</code>、<code>*.hatenadiary.jp</code>、<code>*.hatenadiary.com</code>、<code>*.hatenadiary.org</code></td>
-<td>ページの HTML</td>
+<td>ページの HTML。トップ(パスが <code>/</code>)は記事の一覧(下記)</td>
 </tr>
 <tr>
 <td>Zenn</td>
@@ -143,7 +143,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <tr>
 <td>その他</td>
 <td>上記以外の公開ホスト</td>
-<td>WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。<code>script</code>(構造化データ <code>application/ld+json</code> を除く)・<code>style</code>・<code>noscript</code>・<code>template</code>・<code>svg</code>・<code>iframe</code>・<code>object</code>・<code>embed</code> の要素と HTML のコメントは除いて返します</td>
+<td>WordPress の REST API。使えなければページの HTML(MediaWiki・GROWI なら上の方法)。<code>script</code>(構造化データ <code>application/ld+json</code> を除く)・<code>style</code>・<code>noscript</code>・<code>template</code>・<code>svg</code>・<code>iframe</code>・<code>object</code>・<code>embed</code> の要素と HTML のコメントは除いて返します。トップ(パスが <code>/</code>)で RSS・Atom があれば記事の一覧(下記)</td>
 </tr>
 </tbody>
 </table>
@@ -2482,7 +2482,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <p>文章は群に分けて入力し、どれか1つの群を基準にします。最初の画面には群が1つあり、それが基準です。基準の群を削除すると、残った群の先頭が基準になります。群は、並べ替え、統合(すべての文章を別の群に移して削除)、削除ができます。文章は、札をドラッグして別の群に移すか、「+ 群を追加」に落として新しい群に分けます。札をクリックすると、分析に使う本文(第2節で取り出したもの)を表示し、コピー、移動、編集ができます。編集は、入力したときの形(テキスト・HTML・Markdown)のまま行います。保存ファイルから読み込んだ文章は、本文がないため編集できません。URL のあるものは「再取得」で本文を取り直せます。</p>
 <p>基準以外の群に文章がない場合は、基準の群だけを分析します。</p>
 <p>分析、群、文章には備考を書けます。備考は分析には使わず、保存ファイルと結果の zip、CSV に残します。分析の備考は結果画面の上に、群の備考は結果画面の群の名前の下にも表示します。</p>
-<p>画面の右下のボタンでメニューを開き、入力画面では各群、ユーザー辞書、分析、結果の読み込みへ、結果画面では各群、群どうしの表、散布図、樹形図、ワードクラウド、共起ネットワークへ移動します。どちらの画面でも、「リセット」で入力と結果をすべて消せます。その下のボタンで一番上に戻ります。</p>
+<p>画面の右下のボタンでメニューを開き、入力画面では群(選ぶと群の一覧)、ユーザー辞書、分析へ移動し、結果の読み込みと履歴を開きます。結果画面では群(選ぶと群の一覧)、群どうしの表、散布図、樹形図、ワードクラウド、共起ネットワークへ移動します。どちらの画面でも、「リセット」で入力と結果をすべて消せます。その下のボタンで一番上に戻ります。</p>
 <h3>9.1 基準の切り替えと群の数字</h3>
 <p>結果画面の上の「基準」で、数字の意味を切り替えます。</p>
 <table>
