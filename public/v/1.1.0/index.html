@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MNT</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#1c1c1e;--dim:#6b6b70;--line:#dcdce0;--bg:#f6f6f8;--blue:#1f5fa8;--red:#d33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:1rem 1rem 3rem}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:1rem;row-gap:.2rem;margin:.1rem 0 .6rem}header>div:first-child{flex:none;white-space:nowrap}header>span{margin-left:auto}
+h1{font-size:1.1rem;line-height:1.1;margin:0;display:inline}h2{font-size:1rem;margin:0}
+.dim{color:var(--dim)}.small{font-size:.85rem}.warn{color:var(--red);font-size:.9rem;margin:.2rem 0}
+a,.lnk{color:var(--blue);cursor:pointer;text-decoration:none}a:hover,.lnk:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:.45rem .9rem}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;padding:.7rem 2.4rem;font-size:1.05rem}
+button.primary:disabled{opacity:.5;cursor:default}
+button.sm{padding:.25rem .8rem;font-size:.9rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;margin:.7rem 0}
+.chead{display:flex;align-items:center;gap:.6rem}.chead .cnt{margin-left:auto}
+.gname{font:inherit;font-weight:700;border:0;border-bottom:1px dashed var(--line);padding:.1rem 0;min-width:0;flex:1;background:transparent}
+.x{border:0;background:none;color:var(--dim);padding:.2rem .4rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:.1rem .3rem .1rem .75rem;font-size:.88rem}
+.chip b{font-weight:600}.mkb{font-style:normal;font-weight:700;font-size:.78rem;background:var(--blue);color:#fff;border-radius:999px;padding:.02rem .4rem;margin-right:.35rem}.gm{flex:none;font-weight:800;color:#fff;background:var(--blue);border-radius:8px;min-width:1.7rem;text-align:center;padding:.15rem .3rem;margin-right:.5rem}.chip a{color:var(--dim);padding:0 .45rem}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:.7rem;text-align:center;color:var(--dim);font-size:.92rem}
+.drop.on{border-color:var(--blue);background:#eef4fb}
+.paste{margin-top:.6rem}.paste textarea{width:100%;height:4.6rem;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.5rem}
+.prow{display:flex;gap:.5rem;align-items:center;margin-top:.4rem}.prow input{flex:1;min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
+.runbar{display:flex;align-items:center;gap:1rem;margin:1rem 0 .4rem}
+.sumbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.2rem 0 .8rem}
+.legend{font-size:.82rem;color:var(--dim);margin:.2rem 0 .6rem}
+.sw{display:inline-block;width:.8rem;height:.65rem;margin:0 .15rem 0 .5rem;vertical-align:baseline}
+.grp{background:#fff;border:1px solid var(--line);border-radius:12px;margin:.6rem 0}
+.grp>summary{list-style:none;cursor:pointer;padding:.7rem 1rem;display:grid;grid-template-columns:1fr auto;column-gap:1rem;align-items:end}
+.grp>summary::-webkit-details-marker{display:none}
+.gh b{font-size:1.05rem}.gh span{display:block;font-size:.85rem}
+.num{font-size:2.1rem;font-weight:800;line-height:1;text-align:right}
+.strip{grid-column:1/3;margin-top:.3rem}.ev .strip{max-width:420px}.spv b{font-size:1.4rem}.strip svg{width:100%;height:auto;display:block}
+.read{grid-column:1/3;font-size:.88rem}
+.ev{border-top:1px solid var(--line);padding:.6rem 1rem .8rem}.ev h3{font-size:.85rem;margin:.7rem 0 .3rem;color:var(--dim);font-weight:600}.ev h3:first-child{margin-top:0}
+.arow{display:grid;grid-template-columns:minmax(5rem,10rem) 4rem 1fr 3rem 1.2rem;gap:.5rem;align-items:center;font-size:.9rem;margin:.2rem 0}
+.arow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arow b{text-align:right}
+.ab{background:#eee;border-radius:4px;height:.7rem;overflow:hidden}.ab i{display:block;height:100%;background:#7fb2e5}.ab.r i{background:#e39a9a}
+table.mat{border-collapse:collapse;font-size:.85rem;width:100%}table.mat td,table.mat th{border:1px solid var(--line);padding:.25rem .45rem;text-align:center;background:#fff}
+table.mat th{background:var(--bg);font-weight:600;max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g{background:#d8f0d8!important}.rd{background:#fcd!important}
+footer{margin-top:2rem}
+@media(max-width:520px){.arow{grid-template-columns:minmax(4rem,7rem) 3.2rem 1fr 2.6rem 1.2rem}}
+.grp>summary .gh b::before{content:"▸ ";color:var(--dim)}.grp[open]>summary .gh b::before{content:"▾ "}
+details.rs{margin:1.1rem 0 .3rem}details.rs>summary{cursor:pointer;font-weight:700;font-size:.95rem;margin-bottom:.4rem}details.nm{margin:.4rem 0}details.nm summary{cursor:pointer}
+#busy{position:fixed;inset:0;background:rgba(246,246,248,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;z-index:50;font-weight:700;color:var(--blue)}#busy[hidden]{display:none}.spin{width:44px;height:44px;border:5px solid #cfd8e6;border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.card.base{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}.card.on{background:#eef4fb}#addG.on{border-color:var(--blue);background:#eef4fb}
+.isb{white-space:nowrap}.mg{font:inherit;font-size:.8rem;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:6rem}
+.chip{cursor:grab}.chip b.open{cursor:pointer}
+.udc>summary{cursor:pointer}.udr{display:grid;grid-template-columns:1fr 1fr 7rem 1.2rem;gap:.4rem;align-items:center;font-size:.9rem;margin:.15rem 0}.udr a{color:var(--dim);cursor:pointer}
+.udc .prow input,.udc .prow select{min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem}
+dialog#viewer,dialog#hist{width:min(680px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}dialog#viewer pre{white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:66vh;overflow:auto;margin:.4rem 0 0}
+.vh{display:flex;align-items:center;gap:.5rem}.vh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vmove{font:inherit;border:1px solid var(--line);border-radius:6px}
+.grp>summary{grid-template-columns:1fr auto}.nl{text-align:right}.gb{border-color:#b9c9de}
+.arow.c{grid-template-columns:1fr 3rem;max-width:420px}.arow.f{grid-template-columns:minmax(5rem,12rem) 1fr 3rem}details.ft>summary{list-style:none;cursor:pointer}details.ft>summary::-webkit-details-marker{display:none}details.ft>summary .t::after{content:" ▸";color:var(--dim)}details.ft[open]>summary .t::after{content:" ▾"}
+.fab{position:fixed;right:1rem;bottom:1rem;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;z-index:40}
+.fab>button{width:2.9rem;height:2.9rem;border-radius:50%;padding:0;font-size:1.15rem;box-shadow:0 2px 8px rgba(0,0,0,.18);background:#fff}.fab>#fmb{background:var(--blue);border-color:var(--blue);color:#fff}
+#fmenu{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:.4rem 0;max-height:70vh;overflow:auto;min-width:12rem;max-width:80vw}
+#fmenu a{display:block;padding:.35rem 1rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fmenu a:hover{background:var(--bg);text-decoration:none}#fmenu a.sub{padding-left:2rem;font-size:.9rem}#fmenu .mh{padding:.35rem 1rem;color:var(--dim);font-size:.85rem}
+dialog#viewer textarea{width:100%;height:60vh;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.5rem;margin-top:.4rem}
+.rel{font-size:.78rem}
+.memo{width:100%;font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .5rem;margin-top:.4rem}.gmemo{display:block;font-size:.82rem;white-space:pre-wrap}
+.fi{display:flex;justify-content:space-between;max-width:24rem;font-size:.85rem;margin:.05rem 0 .05rem 1rem}.fi .up{color:#b3541e}.fi .dn{color:#1f5fa8}
+</style></head><body><div class="wrap">
+<header><div style="display:flex;align-items:center;gap:.6rem"><img src="/favicon.svg" alt="" width="26" height="26" style="display:block"><div style="line-height:1.15"><h1>MNT</h1> <span class="dim" style="font-size:.7rem">Manner, Notation &amp; Tone</span></div></div><span class="dim small" style="text-align:right;line-height:1.3;white-space:nowrap"><span id="dict">辞書データを確認中…</span><br><span id="ver"></span></span></header>
+
+<section id="inS">
+ <input id="aname" class="memo" placeholder="分析名" aria-label="分析名" style="margin:0 0 .3rem;font-size:.95rem">
+ <div id="groups"></div>
+ <p><button type="button" class="sm" id="addG">＋ 群を追加</button></p>
+ <details id="ud" class="card udc"><summary><b>ユーザー辞書</b> <span class="cnt dim small"></span></summary>
+  
+  <div class="udl"></div>
+  <div class="prow"><input class="udw" placeholder="表記" aria-label="表記"><input class="udrd" placeholder="読み" aria-label="読み"><select class="udp" aria-label="品詞"></select><button type="button" class="sm udadd">登録</button></div>
+  <p class="small"><a class="lnk udout">書き出す</a> ・ <label class="lnk">読み込む<input type="file" class="udin" hidden accept=".json,.csv,.tsv,.txt"></label></p>
+ </details>
+ <div class="runbar"><button type="button" class="primary" id="run">分析</button><span id="status" class="dim small"></span></div>
+</section>
+<dialog id="hist"><div class="vh"><h2>履歴</h2><span style="flex:1"></span><button type="button" class="x hclose" title="閉じる">✕</button></div><div class="hl"></div></dialog>
+<dialog id="viewer"><div class="vh"><h2></h2><select class="vmove small" aria-label="移動"></select><button type="button" class="sm vedit">編集</button><button type="button" class="sm vsave" hidden>保存</button><button type="button" class="sm vcopy">コピー</button><button type="button" class="x vclose" title="閉じる">✕</button></div><input class="memo vmemo" placeholder="備考" aria-label="文章の備考"><span class="vst dim small"></span><pre></pre><textarea hidden aria-label="本文"></textarea></dialog>
+
+<div class="fab"><div id="fmenu" hidden></div><button type="button" id="fmb" title="メニュー" aria-label="メニュー">☰</button><button type="button" id="ftop" title="一番上へ" aria-label="一番上へ">↑</button></div>
+<input type="file" id="zipin" hidden accept=".zip">
+<div id="busy" hidden><div class="spin"></div><div id="busyMsg">分析中…</div></div>
+<section id="outS" hidden>
+ <div class="sumbar"><span id="sumTxt" class="dim"></span><button type="button" class="sm" id="reopen">入力を開く</button></div>
+ <div id="warn"></div>
+ <div id="res"></div>
+ <div id="mat"></div>
+ <div id="map"></div>
+ <p><button type="button" class="sm" id="dlj">結果を保存</button> <button type="button" class="sm" id="dlc">表を保存</button></p>
+</section>
+
+<footer class="dim small"><a href="analysis.html" target="_blank">分析項目</a> ・ <a href="calibration.html" target="_blank">校正</a> ・ <a href="method.html" target="_blank">計算式</a> ・ <a href="modern-corpus.html" target="_blank">現代文コーパス</a> ・ 形態素解析: Sudachi(Apache-2.0)、SudachiDict(Apache-2.0、UniDic にもとづく)。<a href="NOTICE.md" target="_blank">第三者のソフトウェア</a>。<span id="links"></span><span id="vers"></span></footer>
+<p class="dim small" style="text-align:center;margin-top:1.2rem">© 2026 Fufufurkino</p>
+</div>
+<script src="config.js"></script>
+<script src="extract.js"></script>
+<script>(()=>{const L=window.MNT_LINKS||{},ok=u=>/^https:\/\/[^\s"<>]+$/.test(u||""),a=[];if(ok(L.github))a.push('<a href="'+L.github+'" target="_blank" rel="noopener">GitHub</a>');if(ok(L.site))a.push('<a href="'+L.site+'" target="_blank" rel="noopener">公開ページ</a>');document.getElementById("links").innerHTML=a.length?" ・ "+a.join(" ・ "):""})()</script>
+<script src="core.js"></script>
+<script src="calib.js"></script>
+<script src="modern.js"></script>
+<script>
+const $=s=>document.querySelector(s),ESC=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,SC=R=>R==null?null:Math.min(100,100/Math.max(R,1e-9));
+const P3=q=>[['近さ',q&&q.rows[0].R!=null?SC(q.rows[0].R):null],['傾向',q&&q.trend?q.trend.score:null],['類似度',(q&&q.absn&&q.absn.h&&q.absn.cross)?Math.min(100,100*q.absn.h/q.absn.cross):null]].filter(x=>x[1]!=null);
+const GM=P=>P.length?Math.exp(P.reduce((a,x)=>a+Math.log(Math.max(x[1],1)),0)/P.length):null;
+const dlFile=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+const SAFE=n=>String(n).replace(/[\\/:*?"<>|\n\r\t]/g,'_').trim().slice(0,80)||'group';
+const rd=v=>v==null||!isFinite(v)?null:Math.round(v*1e6)/1e6;
+const encF=j=>JSON.stringify(j,(k,v)=>typeof v==='number'&&!isFinite(v)?'\u0000'+v:v),decF=t=>JSON.parse(t,(k,v)=>typeof v==='string'&&v[0]==='\u0000'?Number(v.slice(1)):v);
+
+/* ---------- ユーザー辞書 ---------- */
+let UD=[];try{UD=JSON.parse(localStorage.getItem('mnt-userdict')||'[]')}catch(e){UD=[]}
+const udSig=d=>JSON.stringify((d||[]).map(x=>[x.w,x.r||'',x.p]).sort());
+function udApply(){Stylo.setUserDict(UD);try{localStorage.setItem('mnt-userdict',JSON.stringify(UD))}catch(e){}GC.clear();dirty();udDraw()}
+function udParse(t,fname){t=t.replace(/^﻿/,'');if(/\.json$/i.test(fname||'')||/^\s*[\[{]/.test(t)){const j=JSON.parse(t),a=Array.isArray(j)?j:j.words||j.userdict||[];return a.map(x=>({w:x.w||x.表記||'',r:x.r||x.読み||'',p:x.p||x.品詞||'固有名詞'}))}
+ return t.split(/\r?\n/).map(l=>l.split(/\t|,/).map(c=>c.trim())).filter(c=>c[0]).map(c=>({w:c[0],r:c[1]||'',p:Stylo.USERPOS.includes(c[2])?c[2]:'固有名詞'}))}
+function udDraw(){const el=$('#ud');if(!el)return;const opt=p=>Stylo.USERPOS.map(k=>`<option${k===p?' selected':''}>${k}</option>`).join('');
+ el.querySelector('.udl').innerHTML=UD.map((x,i)=>`<div class="udr"><span>${ESC(x.w)}</span><span class="dim">${ESC(x.r||'')}</span><select data-i="${i}">${opt(x.p)}</select><a data-i="${i}" title="削除">✕</a></div>`).join('');
+ el.querySelector('summary .cnt').textContent=UD.length?UD.length+'語':''}
+function udInit(){const el=$('#ud');
+ el.querySelector('.udadd').onclick=()=>{const w=el.querySelector('.udw').value.trim(),r=el.querySelector('.udrd').value.trim(),p=el.querySelector('.udp').value;if(!w||/\s/.test(w))return;UD=UD.filter(x=>x.w!==w);UD.push({w,r,p});el.querySelector('.udw').value='';el.querySelector('.udrd').value='';udApply()};
+ el.querySelector('.udp').innerHTML=Stylo.USERPOS.map(k=>`<option${k==='固有名詞'?' selected':''}>${k}</option>`).join('');
+ el.querySelector('.udl').onclick=e=>{const a=e.target.closest('a[data-i]');if(a){UD.splice(+a.dataset.i,1);udApply()}};
+ el.querySelector('.udl').onchange=e=>{const s=e.target.closest('select[data-i]');if(s){UD[+s.dataset.i].p=s.value;udApply()}};
+ el.querySelector('.udout').onclick=()=>dlFile('userdict-v'+Stylo.VERSION+'.json',JSON.stringify({app:'stylo-check',kind:'userdict',service:{name:'MNT',version:Stylo.VERSION},words:UD},null,1),'application/json');
+ const fi=el.querySelector('.udin');fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;try{const a=udParse(await f.text(),f.name);const m=new Map(UD.map(x=>[x.w,x]));a.forEach(x=>{if(x.w)m.set(x.w,x)});UD=[...m.values()];udApply()}catch(e){alert(f.name+': 読み込めませんでした')}};
+ Stylo.setUserDict(UD);udDraw()}
+/* 保存ファイルの辞書が今の辞書と違うときは、置き換えるかを確かめる */
+function udOffer(d,fname){if(!Array.isArray(d)||udSig(d)===udSig(UD))return;if(confirm(fname+' のユーザー辞書('+d.length+'語)に置き換えますか?')){UD=d.map(x=>({w:x.w,r:x.r||'',p:x.p}));udApply()}}
+
+/* ---------- 入力: 群は「文章の一覧」。どの群でも基準にできる ---------- */
+let DONE=false;const GS=[];let gseq=0,BASE=null;
+function jsonItems(j){let a=null;if(Array.isArray(j))a=j;else if(j&&j.groups){const ks=Object.keys(j.groups);a=ks.length===1?j.groups[ks[0]]:null}else if(j&&Array.isArray(j.articles))a=j.articles;
+ if(!a)return null;return a.map(x=>typeof x==='string'?{name:'',text:x}:x).filter(x=>x&&typeof x.text==='string'&&x.text.trim())}
+/* 本文(空白を除いたもの)の SHA-256。本文を保存せずに、同じ文章かどうかを判定するために使う */
+const SHA=t=>crypto&&crypto.subtle?crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')).catch(()=>null):Promise.resolve(null);
+const uniq=(o,nm)=>{let base=nm,k=2;while(o.items.some(x=>x.name===nm))nm=base+'('+k+++')';return nm};
+function addItem(o,it){const art=Stylo.parseArticle(it.text,{format:it.fmt&&it.fmt!=='auto'?it.fmt:'auto'}),b=Stylo.norm(art.body);if(!b.length)return false;
+ const nm=uniq(o,(it.name||art.title||b.slice(0,12)).trim());
+ const x={name:nm,short:it.short||'',text:it.text,fmt:it.fmt||'auto',len:b.length,head:b.slice(0,10),hash:null};x.hashP=SHA(b).then(h=>x.hash=h);o.items.push(x);return true}
+const letter=o=>{const i=GS.indexOf(o);return i<26?String.fromCharCode(65+i):'G'+(i+1)};
+function chips(o){o.chipsEl.innerHTML=o.items.map((x,i)=>`<span class="chip" draggable="true" data-i="${i}" title="冒頭: ${ESC(x.head)}"><i class="mkb">${ESC(letter(o)+(i+1))}</i><b class="open">${ESC(x.name)}</b> ${x.len}字${x.frozen&&!x.text?' <span class="dim small">結果のみ</span>':''}<a data-i="${i}" title="削除">✕</a></span>`).join('');
+ o.countEl.textContent=o.items.length+'本';dirty()}
+function status(){$('#status').textContent=''}
+const gLabel=o=>letter(o)+(o.custom?' '+o.name:'');
+function setName(o,name){const cu=!/^群\d+$/.test(name)&&name!=='基準';if(!cu||o.custom)return;o.name=name;o.custom=true;o.el.querySelector('.gname').value=name}
+async function freezeItem(x){if(x.frozen)return x.frozen;if(!Stylo.hasTokenizer())throw new Error('辞書の読み込み後に保存できます');await new Promise(r=>setTimeout(r,20));
+ const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});await x.hashP;x.frozen={...Stylo.freeze(art,x.name),hash:x.hash};return x.frozen}
+function writeFrozen(name,unit,recs,memo){dlFile(SAFE(name)+'-v'+Stylo.VERSION+'.json',encF({app:'stylo-check',kind:'frozen',unit,name,memo:memo||'',fmtVer:Stylo.FEATURE_FORMAT,service:{name:'MNT',version:Stylo.VERSION},tokenizer:Stylo.TOKENIZER,userdict:UD,created:new Date().toISOString(),articles:recs}),'application/json')}
+function recOf(x,nm){if(!x.rec)x.rec=Stylo.freeze(x.art,nm);return{...x.rec,name:nm,short:x.short||'',hash:x.hash||x.rec.hash||null,memo:x.memo||''}}
+function addFrozen(o,rec){o.items.push({name:uniq(o,rec.name),short:rec.short||'',frozen:rec,fmt:rec.fmt,len:rec.len,head:rec.head,hash:rec.hash||null,memo:rec.memo||''})}
+function loadFrozen(o,j,fname){if(j.fmtVer!==Stylo.FEATURE_FORMAT||j.tokenizer!==Stylo.TOKENIZER)throw Object.assign(new Error(fname+': この版では読み込めません(作成: MNT v'+((j.service||{}).version||'?')+' / 現在: v'+Stylo.VERSION+')'),{old:j,fname});
+ if(!j.articles||!j.articles.length)throw new Error(fname+': 文章がありません');
+ // 版の2桁目・3桁目だけが違うファイルは、点数が変わらないため、そのまま読み込む(docs/release.md)
+ if(j.unit==='group'&&!o.items.length){setName(o,j.name);if(j.memo&&!o.memo){o.memo=j.memo;o.el.querySelector('.gmi').value=j.memo}}
+ udOffer(j.userdict,fname);
+ j.articles.forEach(r=>addFrozen(o,r));return j.articles.length}
+/* ---------- 過去の版 ---------- */
+// 公開した版は /v/<版>/ に、そのときの画面・計算・校正のまま残す(npm run archive)。一覧は /versions.json。
+let VERS=null;
+const loadVers=()=>VERS||(VERS=fetch('/versions.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null));
+const verPath=(v,L)=>!L||!v?null:v===L.latest?'/':(L.archived||[]).includes(v)?'/v/'+v+'/':null;
+const curPath=()=>location.pathname.replace(/index\.html$/,'');
+/* 別の版へ引き継ぐ内容。基準にした群を ref として渡す */
+const txt=g=>g.items.filter(x=>x.text).map(x=>({name:x.name,text:x.text,fmt:x.fmt}));
+function carryOf(files){const rest=GS.filter(g=>g!==BASE);return{from:Stylo.VERSION,refName:BASE.custom?BASE.name:'',ref:txt(BASE),groups:rest.map(g=>({name:g.custom?g.name:'',items:txt(g)})),files}}
+const tgtOf=o=>o===BASE?'ref':GS.filter(g=>g!==BASE).indexOf(o);
+function goVersion(carry,v,path){try{sessionStorage.setItem('mnt-carry',JSON.stringify(carry))}catch(e){carry.ref=[];carry.groups=carry.groups.map(g=>({name:g.name,items:[]}));try{sessionStorage.setItem('mnt-carry',JSON.stringify(carry))}catch(e2){alert('ファイルが大きすぎて引き継げません。v'+v+' を開いて、もう一度読み込んでください: '+location.origin+path);return}}LEAVE=true;location.href=path}
+async function openInVersion(o,olds){const v=(olds[0].old.service||{}).version,path=verPath(v,await loadVers());
+ if(!path||path===curPath())return false;
+ const same=olds.filter(e=>(e.old.service||{}).version===v);
+ if(!confirm(same.map(e=>e.fname).join('、')+' は MNT v'+v+' で作られています。\nv'+v+' に切り替えて開きますか?'))return false;
+ goVersion(carryOf(same.map(e=>({target:tgtOf(o),name:e.fname,data:e.old}))),v,path);return true}
+function restoreCarry(){let c=null;try{c=JSON.parse(sessionStorage.getItem('mnt-carry')||'null');sessionStorage.removeItem('mnt-carry')}catch(e){}
+ if(!c)return;const bad=[],b=GS[0];
+ if(c.refName)setName(b,c.refName);(c.ref||[]).forEach(x=>addItem(b,x));chips(b);
+ const gs=(c.groups||[]).map(g=>{const o=newGroup(g.name||undefined);g.items.forEach(x=>addItem(o,x));chips(o);return o});
+ for(const f of c.files||[]){const o=f.target==='ref'?b:(gs[f.target]||newGroup());try{loadFrozen(o,f.data,f.name)}catch(e){bad.push(e.message)}chips(o)}
+ marks();if(bad.length)alert('読み込めなかったファイル: '+bad.join('、'))}
+async function showVersions(){const L=await loadVers();if(!L)return;const vs=[...new Set([L.latest,...(L.archived||[])])].filter(Boolean),here=curPath();
+ const old=here!=='/'&&Stylo.VERSION!==L.latest;
+ if(old)$('#ver').innerHTML='v'+Stylo.VERSION+'(過去の版)・<a href="/">最新の版へ</a>';
+ const others=vs.filter(v=>v!==Stylo.VERSION);
+ if(others.length)$('#vers').innerHTML=' ・ 他の版: '+others.map(v=>'<a href="'+verPath(v,L)+'">v'+v+'</a>').join(' ')}
+/* zip を読む(無圧縮と deflate) */
+async function readZip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('zip ではありません');
+ const n=v.getUint16(e+10,true),out={};let p=v.getUint32(e+16,true);
+ for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)throw new Error('zip が壊れています');
+  const meth=v.getUint16(p+10,true),csz=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+  const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  if(name.endsWith('/'))continue;const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u8.slice(st,st+csz);
+  if(meth===0)out[name]=td.decode(raw);
+  else if(meth===8)out[name]=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  else throw new Error('対応していない圧縮形式です')}
+ return out}
+/* 結果の zip を読み込む: 群ごとに戻し、基準だった群を基準にする */
+async function loadResultZip(f){const files=await readZip(await f.arrayBuffer()),top=Object.keys(files).find(k=>/(^|\/)summary\.json$/.test(k));
+ if(!top)throw new Error(f.name+': MNT の結果の zip ではありません');
+ const pre=top.slice(0,top.lastIndexOf('/')+1),all=decF(files[top]);if(all.app!=='stylo-check'||all.kind!=='result')throw new Error(f.name+': MNT の結果の zip ではありません');
+ const skip=/\/group\.json$/;
+ const recs=dir=>Object.keys(files).filter(k=>k.startsWith(pre+dir+'/')&&!skip.test(k)).sort((a,b)=>a.localeCompare(b,'ja',{numeric:true})).map(k=>decF(files[k]).load).filter(Boolean);
+ const mk=(name,articles)=>({app:'stylo-check',kind:'frozen',unit:'group',name,fmtVer:all.fmtVer,service:all.service,tokenizer:all.tokenizer,articles});
+ const ud=files[pre+'userdict.json']?JSON.parse(files[pre+'userdict.json']).words:null;
+ const groups=(all.groups||[]).map(g=>({...mk(g.raw||g.name,recs(g.folder)),memo:g.備考||''}));if(!groups.some(g=>g.articles.length))throw new Error(f.name+': 読み込める文章がありません');
+ return{all,groups,base:Math.max(0,(all.groups||[]).findIndex(g=>g.base)),ud}}
+async function addZip(f){let z;try{z=await loadResultZip(f)}catch(e){alert(e.message);return}
+ const j0=z.groups[0];if(j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER){
+  const v=(j0.service||{}).version,path=verPath(v,await loadVers());
+  if(!path||path===curPath()){alert(f.name+': この版では読み込めません(作成: MNT v'+(v||'?')+' / 現在: v'+Stylo.VERSION+')');return}
+  if(!confirm(f.name+' は MNT v'+v+' で作られています。\nv'+v+' に切り替えて開きますか?'))return;
+  const b=z.groups[z.base],rest=z.groups.filter((_,i)=>i!==z.base);
+  goVersion({from:Stylo.VERSION,refName:b.name==='基準'?'':b.name,ref:[],groups:rest.map(g=>({name:/^群\d+$/.test(g.name)?'':g.name,items:[]})),files:[{target:'ref',name:f.name,data:b},...rest.map((g,i)=>({target:i,name:f.name,data:g}))]},v,path);return}
+ if(z.ud)udOffer(z.ud,f.name);
+ if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;
+ const empty=GS.filter(g=>!g.items.length),bad=[];let baseO=null;
+ z.groups.forEach((g,i)=>{if(!g.articles.length)return;const o=empty.shift()||newGroup();if(i===z.base)baseO=o;try{loadFrozen(o,{...g,userdict:undefined},f.name)}catch(e){bad.push(e.message)}chips(o)});
+ if(baseO)setBase(baseO);marks();dirty();if(bad.length)alert('読み込めなかったもの: '+bad.join('、'))}
+async function addFiles(o,files){let n=0,bad=[],olds=[];
+ for(const f of files){const m=f.name.match(/\.(\w+)$/),ext=m?m[1].toLowerCase():'',base=f.name.replace(/\.\w+$/,'');
+  if(ext==='zip'){await addZip(f);continue}
+  const tx=await f.text();
+  if(ext==='json'){let fj=null;try{fj=decF(tx)}catch(e){}
+   if(fj&&fj.app==='stylo-check'&&fj.kind==='frozen'){try{n+=loadFrozen(o,fj,f.name)}catch(e){if(e.old)olds.push(e);else bad.push(e.message)}continue}
+   if(fj&&fj.app==='stylo-check'&&fj.kind==='userdict'){udOffer(fj.words,f.name);continue}
+   let it=null;try{it=jsonItems(JSON.parse(tx))}catch(e){}if(!it||!it.length){bad.push(f.name);continue}for(const x of it)if(addItem(o,{...x,name:x.name||base+'-'+(n+1)}))n++;continue}
+  const fmt=/^html?$/.test(ext)?'html':/^(md|markdown)$/.test(ext)?'md':'plain';if(addItem(o,{name:base,fmt,text:tx}))n++;else bad.push(f.name)}
+ chips(o);if(olds.length&&await openInVersion(o,olds))return;for(const e of olds)bad.push(e.message);
+ if(bad.length)alert('読み込めなかったファイル: '+bad.join('、'))}
+async function addUrls(o,urls,st){const bad=[];let n=0;
+ for(let i=0;i<urls.length;i++){st.textContent='取得中… '+(i+1)+'/'+urls.length;
+  try{const r=await fetch('/api/fetch?url='+encodeURIComponent(urls[i])),j=await r.json();if(!r.ok||!j.html){bad.push(urls[i]+'('+(j.error||'失敗')+')');continue}
+   if(addItem(o,{text:MNTExtract(j.url||urls[i],j.html),fmt:'html'}))n++;else bad.push(urls[i]+'(本文なし)')}catch(e){bad.push(urls[i]+'(通信失敗)')}}
+ chips(o);st.textContent=n+'本を追加しました';if(bad.length)alert('取得できなかったURL:\n'+bad.join('\n'))}
+/* 文章の移動(群の間)・分離(新しい群へ) */
+function moveItem(from,i,to){if(!to||to===from)return;const x=from.items.splice(i,1)[0];x.name=uniq(to,x.name);to.items.push(x);chips(from);chips(to);dirty()}
+let DRAG=null;
+function card(o){const el=document.createElement('div');el.className='card';
+ el.innerHTML=`<div class="chead"><span class="gm"></span><input class="gname" placeholder="名前" aria-label="群の名前"><label class="small isb"><input type="radio" name="base"> 基準</label><span class="cnt dim small"></span><button type="button" class="x up" title="上へ">↑</button><button type="button" class="x dn" title="下へ">↓</button><select class="mg small" aria-label="統合"><option value="">統合</option></select><button type="button" class="x del" title="この群を削除">✕</button></div>
+ <input class="memo gmi" placeholder="備考" aria-label="群の備考">
+ <div class="chips"></div>
+ <div class="drop">ファイルをここへ ・ <label class="lnk">選ぶ<input type="file" multiple hidden accept=".txt,.md,.markdown,.html,.htm,.json,.zip"></label></div>
+ <div class="prow urlrow"><input class="purl" type="url" placeholder="URL (note・Ameba・はてなブログ・Zenn・Qiita・WordPress)" aria-label="URL"><button type="button" class="sm geturl" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">取得</button></div>
+ <div class="dim small ust" style="margin-top:.2rem"></div>
+ <div class="paste"><input class="ptitle" placeholder="タイトル" aria-label="タイトル" style="width:100%;font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin-bottom:.4rem"><textarea placeholder="本文(テキスト・HTML・Markdown)"></textarea><div class="prow"><button type="button" class="sm addb" style="flex:none;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700">追加</button><span class="dim small pst"></span></div></div>`;
+ $('#groups').appendChild(el);o.el=el;o.chipsEl=el.querySelector('.chips');o.countEl=el.querySelector('.cnt');
+ {const gi=el.querySelector('.gname');gi.value=o.custom?o.name:'';gi.oninput=()=>{const v=gi.value.trim();o.custom=!!v;o.name=v||o.def;marks()}}
+ el.querySelector('.isb input').onchange=()=>setBase(o);
+ {const m=el.querySelector('.gmi');m.value=o.memo||'';m.oninput=()=>{o.memo=m.value}}
+ el.querySelector('.del').onclick=()=>{GS.splice(GS.indexOf(o),1);el.remove();if(BASE===o)setBase(GS[0]||newGroup());marks()};
+ const mv=d=>{const i=GS.indexOf(o),j=i+d;if(j<0||j>=GS.length)return;GS.splice(i,1);GS.splice(j,0,o);GS.forEach(g=>$('#groups').appendChild(g.el));marks()};
+ el.querySelector('.up').onclick=()=>mv(-1);el.querySelector('.dn').onclick=()=>mv(1);
+ el.querySelector('.mg').onchange=e=>{const t=GS[+e.target.value];e.target.value='';if(!t||!o.items.length&&!confirm('空の群を削除しますか?'))return;
+  if(!confirm(gLabel(o)+' の文章をすべて '+gLabel(t)+' に移し、'+gLabel(o)+' を削除しますか?'))return;
+  o.items.forEach(x=>{x.name=uniq(t,x.name);t.items.push(x)});o.items=[];if(BASE===o)BASE=t;GS.splice(GS.indexOf(o),1);el.remove();setBase(BASE);marks()};
+ o.chipsEl.onclick=e=>{const a=e.target.closest('a[data-i]');if(a){o.items.splice(+a.dataset.i,1);chips(o);return}const c=e.target.closest('.chip');if(c)viewer(o,+c.dataset.i)};
+ o.chipsEl.ondragstart=e=>{const c=e.target.closest('.chip');if(!c)return;DRAG={o,i:+c.dataset.i};e.dataTransfer.setData('text/x-mnt-chip','1');e.dataTransfer.effectAllowed='move'};
+ o.chipsEl.ondragend=()=>{DRAG=null};
+ const drop=el.querySelector('.drop'),fin=el.querySelector('input[type=file]'),pa=el.querySelector('.paste'),ta=pa.querySelector('textarea');
+ /* 本文の欄は、入力した量に合わせて画面の半分まで伸ばす */
+ const fit=()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight+2,innerHeight*.5)+'px'};ta.addEventListener('input',fit);
+ fin.onchange=()=>{const fs=[...fin.files];fin.value='';addFiles(o,fs)};
+ el.ondragover=e=>{e.preventDefault();(DRAG?el:drop).classList.add('on')};el.ondragleave=()=>{drop.classList.remove('on');el.classList.remove('on')};
+ el.ondrop=e=>{e.preventDefault();drop.classList.remove('on');el.classList.remove('on');if(DRAG){moveItem(DRAG.o,DRAG.i,o);DRAG=null;return}
+  const fs=[...e.dataTransfer.files];if(fs.length)addFiles(o,fs);else{const u=(e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain')).split(/\s*\n\s*/).filter(l=>/^https?:\/\/\S+$/.test(l));if(u.length)addUrls(o,u,ust)}};
+ el.querySelector('.addb').onclick=()=>{if(!ta.value.trim())return;const tt=pa.querySelector('.ptitle');if(addItem(o,{name:tt.value.trim(),text:ta.value,fmt:'auto'})){ta.value='';tt.value='';fit();chips(o)}else alert('本文を読み取れませんでした')};
+ const ui=el.querySelector('.purl'),ust=el.querySelector('.ust'),go=async()=>{const u=ui.value.trim();if(!u)return;if(!/^https?:\/\/\S+$/.test(u)){ust.textContent='URLの形ではありません';return}
+  await addUrls(o,[u],ust);if(ust.textContent.startsWith('1本'))ui.value=''};
+ el.querySelector('.geturl').onclick=go;ui.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+ chips(o)}
+function setBase(o){BASE=o;GS.forEach(g=>{g.el.classList.toggle('base',g===o);g.el.querySelector('.isb input').checked=g===o});dirty()}
+function marks(){GS.forEach((g,i)=>{g.el.querySelector('.gm').textContent=letter(g);
+ g.el.querySelector('.mg').innerHTML='<option value="">統合</option>'+GS.map((t,j)=>t===g?'':`<option value="${j}">→ ${ESC(gLabel(t))}</option>`).join('');chips(g)});
+ const one=GS.length<2;GS.forEach(g=>{g.el.querySelector('.isb').hidden=one;g.el.querySelector('.mg').hidden=one;g.el.querySelector('.up').hidden=one;g.el.querySelector('.dn').hidden=one});status()}
+function newGroup(name){const def='群'+(++gseq),cu=!!name&&!/^群\d+$/.test(name);const o={def,custom:cu,name:cu?name:def,items:[]};GS.push(o);card(o);if(!BASE)setBase(o);marks();return o}
+/* 全文の表示・コピー・移動 */
+function viewer(o,i){const x=o.items[i];if(!x)return;const v=$('#viewer'),pre=v.querySelector('pre'),ta=v.querySelector('textarea'),bodyOf=()=>x.text?Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}).body:null;let body=bodyOf();
+ const head=()=>{v.querySelector('h2').textContent=letter(o)+(o.items.indexOf(x)+1)+' '+x.name};head();
+ {const m=v.querySelector('.vmemo');m.value=x.memo||'';m.oninput=()=>{x.memo=m.value}}
+ pre.textContent=body==null?'保存ファイルから読み込んだ文章のため、本文はありません。':body;pre.hidden=false;ta.hidden=true;
+ v.querySelector('.vcopy').hidden=body==null;v.querySelector('.vedit').hidden=body==null;v.querySelector('.vsave').hidden=true;
+ /* 編集: 入力したとおりの形(テキスト・HTML・Markdown)で直す */
+ v.querySelector('.vedit').onclick=()=>{ta.value=x.text;ta.hidden=false;pre.hidden=true;v.querySelector('.vedit').hidden=true;v.querySelector('.vsave').hidden=false;v.querySelector('.vst').textContent='';ta.focus()};
+ v.querySelector('.vsave').onclick=()=>{const t=ta.value,art=Stylo.parseArticle(t,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'}),b=Stylo.norm(art.body);if(!b.length){v.querySelector('.vst').textContent='本文を読み取れませんでした';return}
+  if(t!==x.text){x.text=t;x.len=b.length;x.head=b.slice(0,10);x.hash=null;x.rec=null;x.frozen=null;x.hashP=SHA(b).then(h=>x.hash=h);chips(o);dirty()}
+  body=bodyOf();pre.textContent=body;pre.hidden=false;ta.hidden=true;v.querySelector('.vedit').hidden=false;v.querySelector('.vsave').hidden=true;v.querySelector('.vst').textContent='保存しました'};
+ v.querySelector('.vmove').innerHTML='<option value="">移動</option>'+GS.map((t,j)=>t===o?'':`<option value="${j}">→ ${ESC(gLabel(t))}</option>`).join('')+'<option value="new">→ 新しい群</option>';
+ v.querySelector('.vmove').onchange=e=>{const t=e.target.value==='new'?newGroup():GS[+e.target.value];moveItem(o,o.items.indexOf(x),t);v.close()};
+ v.querySelector('.vcopy').onclick=async()=>{try{await navigator.clipboard.writeText(body);v.querySelector('.vst').textContent='コピーしました'}catch(e){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);v.querySelector('.vst').textContent='選択しました。Ctrl+C でコピーしてください'}};
+ v.querySelector('.vst').textContent='';v.showModal()}
+$('#viewer .vclose').onclick=()=>$('#viewer').close();
+$('#addG').onclick=()=>newGroup();
+/* ---------- メニューと、一番上へ ---------- */
+const go=el=>{if(!el)return;if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})};
+function menuItems(){const out=!$('#outS').hidden,L=LAST,a=[];
+ if(!out){a.push({h:'群'});GS.forEach(g=>a.push({t:gLabel(g),sub:1,f:()=>go(g.el)}));
+  a.push({t:'ユーザー辞書',f:()=>go($('#ud'))},{t:'分析',f:()=>go($('#run').parentNode)},{t:'結果の読み込み',f:()=>$('#zipin').click()},{t:'履歴',f:hShow})}
+ else if(L){a.push({h:'群'});const ks=[...document.querySelectorAll('#res details.grp')].map(d=>+d.dataset.k);ks.forEach(k=>a.push({t:gname(L.GL[k]),sub:1,f:()=>go(document.querySelector(`#res details.grp[data-k="${k}"]`))}));
+  [['s-mat',UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ'],['s-sc','散布図'],['s-dn','樹形図'],['s-wc','ワードクラウド'],['s-cn','共起ネットワーク']].forEach(([id,t])=>{const el=document.getElementById(id);if(el)a.push({t,f:()=>go(el)})})}
+ return a}
+$('#fmb').onclick=e=>{e.stopPropagation();const m=$('#fmenu');if(!m.hidden){m.hidden=true;return}const it=menuItems();
+ m.innerHTML=it.map((x,i)=>x.h?`<div class="mh">${ESC(x.h)}</div>`:`<a data-m="${i}" class="${x.sub?'sub':''}">${ESC(x.t)}</a>`).join('');
+ m.onclick=ev=>{const a=ev.target.closest('a[data-m]');if(!a)return;m.hidden=true;it[+a.dataset.m].f()};m.hidden=false};
+document.addEventListener('click',e=>{if(!e.target.closest('.fab'))$('#fmenu').hidden=true});
+$('#ftop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+$('#zipin').onchange=async()=>{const f=$('#zipin').files[0];$('#zipin').value='';if(f)await addZip(f)};
+$('#addG').ondragover=e=>{if(DRAG){e.preventDefault();$('#addG').classList.add('on')}};$('#addG').ondragleave=()=>$('#addG').classList.remove('on');
+$('#addG').ondrop=e=>{e.preventDefault();$('#addG').classList.remove('on');if(DRAG){moveItem(DRAG.o,DRAG.i,newGroup());DRAG=null}};
+newGroup();
+
+/* ---------- 計算 ---------- */
+let LAST=null;const GC=new Map();
+function dirty(){DONE=false;const b=$('#run');if(b)b.textContent='分析'}
+function showIn(){$('#outS').hidden=true;$('#inS').hidden=false;status()}
+function showOut(push=true){$('#inS').hidden=true;$('#outS').hidden=false;$('#status').textContent='';window.scrollTo({top:0});if(push&&!(history.state&&history.state.mnt==='out'))history.pushState({mnt:'out'},'')}
+/* ブラウザの戻る/進むで入力と結果を切り替える */
+addEventListener('popstate',e=>{if(e.state&&e.state.mnt==='out'&&LAST)showOut(false);else showIn()});
+/* 入力や結果があるときは、ページを離れる前に確認する */
+if(history.state&&history.state.mnt)history.replaceState(null,'');
+let LEAVE=false;
+addEventListener('beforeunload',e=>{if(!LEAVE&&(LAST||GS.some(o=>o.items.length))){e.preventDefault();e.returnValue=''}});
+/* 同じ文章(本文のハッシュが同じ)の扱い: 同じ群の中の重複は除き、基準と群に同じ文章があれば確かめる */
+async function checkSame(){await Promise.all(GS.flatMap(g=>g.items.map(x=>x.hashP)).filter(Boolean));
+ const removed=[];for(const g of GS){const seen=new Set();g.items=g.items.filter(x=>{if(!x.hash)return true;if(seen.has(x.hash)){removed.push(letter(g)+'・'+x.name);return false}seen.add(x.hash);return true});if(removed.length)chips(g)}
+ const rh=new Map(BASE.items.filter(x=>x.hash).map(x=>[x.hash,x.name])),both=[];
+ GS.forEach(g=>{if(g!==BASE)g.items.forEach(x=>{if(x.hash&&rh.has(x.hash))both.push(gLabel(BASE)+'・'+rh.get(x.hash)+' と '+gLabel(g)+'・'+x.name)})});
+ if(both.length&&!confirm('基準と群に同じ文章があります。\n'+both.join('\n')+'\n同じ文章は点数を高くします。このまま分析しますか?'))return null;
+ return removed}
+async function run(){if(DONE&&LAST){showOut();return}
+ const removed=await checkSame();if(removed==null)return;
+ if(!BASE.items.length){$('#status').textContent='基準の群に文章を入れてください';return}
+ $('#status').textContent='';$('#busy').hidden=false;const snap=snapOf();$('#run').disabled=true;
+ // 辞書データの準備中なら、終わるのを待ってから分析する(待たずに計算すると、形態素の観点が抜けた点数になる)
+ const wait=window.MNT_DICT&&!Stylo.hasTokenizer()?window.MNT_DICT:Promise.resolve();
+ if(window.MNT_DICT&&!Stylo.hasTokenizer())$('#busyMsg').textContent='辞書データの準備が終わるのを待っています…';
+ wait.then(()=>{$('#busyMsg').textContent='分析中…'},()=>{$('#busyMsg').textContent='分析中…'}).then(()=>requestAnimationFrame(()=>setTimeout(()=>{try{if(compute()!==false){DONE=true;hSave(snap);$('#run').textContent='結果';if(removed.length)$('#status').textContent='同じ群の中で重複していた文章を除きました: '+removed.join('、')}}catch(e){$('#status').textContent='計算に失敗しました: '+e.message;console.error(e)}$('#busy').hidden=true;$('#run').disabled=false},30)))}
+$('#run').onclick=run;
+/* ---------- 履歴: 分析した入力をブラウザ(IndexedDB)に残し、復元する ---------- */
+const HMAX=20;
+const hDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('mnt-history',1);r.onupgradeneeded=()=>r.result.createObjectStore('a',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+const hTx=async(mode,f)=>{const db=await hDB();return new Promise((ok,ng)=>{const t=db.transaction('a',mode);let out;f(t.objectStore('a'),v=>out=v);t.oncomplete=()=>{db.close();ok(out)};t.onerror=()=>{db.close();ng(t.error)}})};
+const hAll=()=>hTx('readonly',(s,set)=>{const r=s.getAll();r.onsuccess=()=>set(r.result)});
+const hSig=e=>JSON.stringify([e.name,e.base,e.groups]);
+function snapOf(){return{at:0,ver:Stylo.VERSION,fmtVer:Stylo.FEATURE_FORMAT,tok:Stylo.TOKENIZER,name:$('#aname').value.trim(),base:GS.indexOf(BASE),ud:UD,
+ groups:GS.map(g=>({name:g.custom?g.name:'',memo:g.memo||'',items:g.items.map(x=>x.text?{name:x.name,short:x.short||'',text:x.text,fmt:x.fmt,memo:x.memo||''}:{frozen:{...x.frozen,name:x.name,memo:x.memo||''}})}))}}
+async function hSave(e){try{e.at=Date.now();const all=await hAll(),last=all[all.length-1];if(last&&hSig(last)===hSig(e))e.id=last.id;
+ await hTx('readwrite',s=>{s.put(e);all.filter(x=>x.id!==e.id).slice(0,Math.max(0,all.length+(e.id?0:1)-HMAX)).forEach(x=>s.delete(x.id))})}catch(err){console.warn(err)}}
+async function hShow(){const d=$('#hist'),l=d.querySelector('.hl');let all=[];try{all=(await hAll()).reverse()}catch(e){}
+ l.innerHTML=all.length?all.map((e,i)=>`<p class="prow" style="margin:.3rem 0"><a class="lnk" data-r="${i}">${ESC(e.name||'無題')}</a><span class="dim small">${new Date(e.at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})} ・ ${e.groups.length}群 ・ ${e.groups.reduce((n,g)=>n+g.items.length,0)}本</span><button type="button" class="x" data-d="${i}" title="削除">✕</button></p>`).join(''):'<p class="dim small">ありません</p>';
+ l.onclick=async ev=>{const r=ev.target.closest('[data-r]'),x=ev.target.closest('[data-d]');
+  if(x){await hTx('readwrite',s=>s.delete(all[+x.dataset.d].id));hShow();return}
+  if(r){if((LAST||GS.some(o=>o.items.length))&&!confirm('入力中の内容を、この分析に置き換えますか?'))return;d.close();hRestore(all[+r.dataset.r])}};
+ if(!d.open)d.showModal()}
+$('#hist .hclose').onclick=()=>$('#hist').close();
+function hRestore(e){GS.forEach(g=>g.el.remove());GS.length=0;BASE=null;LAST=null;$('#aname').value=e.name||'';
+ const same=e.fmtVer===Stylo.FEATURE_FORMAT&&e.tok===Stylo.TOKENIZER;let skip=0;
+ e.groups.forEach(g=>{const o=newGroup(g.name||undefined);o.memo=g.memo||'';o.el.querySelector('.gmi').value=o.memo;
+  g.items.forEach(x=>{if(x.frozen){if(same)addFrozen(o,x.frozen);else skip++}else if(addItem(o,x))o.items[o.items.length-1].memo=x.memo||''});chips(o)});
+ if(!GS.length)newGroup();setBase(GS[e.base]||GS[0]);marks();showIn();if(e.ud)udOffer(e.ud,'この分析');
+ if(skip)alert('保存ファイルから読み込んだ文章 '+skip+' 本は、この版では復元できません(作成: MNT v'+e.ver+')');run()}
+const mk=(pre,x,lb)=>{if(!x.text){const t=Stylo.thaw(x.frozen,pre+x.name);t.rec=x.frozen;t.short='';t.disp=lb;t.hash=x.hash;t.memo=x.memo||'';return t}const art=Stylo.parseArticle(x.text,{format:x.fmt&&x.fmt!=='auto'?x.fmt:'auto'});return{name:pre+x.name,short:'',disp:lb,text:art.body,art,len:Stylo.norm(art.body).length,head:Stylo.norm(art.body).slice(0,10),hash:x.hash,memo:x.memo||''}};
+const fmtOf=x=>x.art&&x.art.format||'plain';
+const lenAvg=a=>mean(a.map(x=>x.len));
+/* 基準 ref と群 items を比べた総合点(類似度)と、同一筆者の確率 */
+function pairScore(ref,items){Stylo.setExclude(Stylo.CONTENT);const q=Stylo.simple(ref,items),abs=GM(P3(q)),pr=Stylo.sameProb(abs,ref.length,items.length,lenAvg(ref),lenAvg(items));return{q,abs,p:pr?pr.p:null,lr:pr?pr.lr:null}}
+/* 群のまとまり: 群の文章を1本ずつ、残りの文章と比べた値の平均 */
+function cohesion(items){if(items.length<3)return null;const per=items.map((x,i)=>{const s=pairScore(items.filter((_,j)=>j!==i),[x]);return{abs:s.abs,p:s.p}});
+ const pp=per.map(x=>x.p);return{per,abs:mean(per.map(x=>x.abs)),p:pp.every(v=>v!=null)?mean(pp):null}}
+/* 特徴: 文章ごとの現代文コーパスの上での位置を、群で平均する */
+function featOf(items){if(!window.MODERN||!Stylo.hasTokenizer())return null;const R=items.map(x=>Stylo.rarity(x.text,x.len)).filter(Boolean);if(!R.length)return null;
+ const out={};for(const f of window.MODERN.fams){const v=R.map(r=>r.fams[f]).filter(Boolean);if(!v.length)continue;let items=null;
+  if(v[0].items){const m=new Map();v.forEach(z=>z.items.forEach(it=>{const a=m.get(it.name)||[];a.push(it.p);m.set(it.name,a)}));items=[...m].map(([name,a])=>({name,p:mean(a)}))}
+  out[f]={r:mean(v.map(z=>z.r)),items}}
+ return out}
+function compute(){
+ if(!Stylo.hasTokenizer()&&GS.some(g=>g.items.some(x=>!x.text))){$('#status').textContent='保存済みの結果を使うには、辞書の読み込みが終わってから分析してください';return false}
+ const LG=GS.filter(g=>g===BASE||g.items.length),bi=LG.indexOf(BASE);
+ const GL=LG.map(g=>{const L=letter(g);return{src:g,memo:g.memo||'',name:L+(g.custom?' '+g.name:''),folder:g.custom?g.name:L,raw:g.name,mark:L,isBase:g===BASE,items:g.items.map((x,j)=>mk(L+'・',x,L+(j+1)))}});
+ /* HTML・Markdown・テキストが混ざるときは、段落の区切り方と字下げで値が変わる項目を除く */
+ const mixed=new Set(GL.flatMap(g=>g.items.map(fmtOf))).size>1;Stylo.setExcludeItems(mixed?Stylo.PARA:[]);
+ const ref=GL[bi].items,key=g=>(mixed?'m':'s')+'\u0001'+udSig(UD)+'\u0001'+g.items.map(x=>x.name+'\u0002'+(x.text?x.text.length+':'+x.text.slice(0,200):x.rec&&x.rec.hash||x.name)).join('|');
+ const refKey=key(GL[bi]);
+ const R=GL.map((g,k)=>{const ck=refKey+'\u0003'+(k===bi?'base':'')+key(g);let r=GC.get(ck);if(r)return r;
+  r={coh:cohesion(g.items),feat:featOf(g.items)};
+  if(k!==bi){r.s=pairScore(ref,g.items);r.per=g.items.map(x=>pairScore(ref,[x]));
+   let qc=null;try{Stylo.setExclude(Stylo.FAMILIES.filter(f=>!Stylo.STANCE.includes(f)));qc=Stylo.simple(ref,g.items)}catch(e){}Stylo.setExclude(Stylo.CONTENT);
+   const Tc=GM(P3(qc)),sim=Stylo.topicSim(ref,g.items);r.stance=Tc!=null?{sim,Tc}:null}
+  else r.per=g.items.length>=3?r.coh.per:null;
+  GC.set(ck,r);return r});
+ /* 群どうし(散布図・樹形図・表) */
+ const arts=GL.flatMap(g=>g.items),gi=[];GL.forEach((g,k)=>g.items.forEach(()=>gi.push(k)));
+ Stylo.setExclude(Stylo.CONTENT);const mr=arts.length>=2?Stylo.many(arts.map(x=>({name:x.name,text:x.text,art:x.art}))):{names:arts.map(x=>x.name),D:[[0]]},D=mr.D,grp=GL.map((_,k)=>gi.map((v,i)=>v===k?i:-1).filter(i=>i>=0));
+ const cross=(a,b)=>{const v=[];for(const i of grp[a])for(const j of grp[b])if(a!==b||i<j)v.push(D[i][j]);return mean(v)},base=cross(bi,bi);
+ /* 基準群での近さ: 基準の文章を1本ずつ、残りの基準の文章との距離の平均と比べる。比べる文章の、基準の文章との距離の平均が、
+    基準の文章の何割より近いか(基準の3本以上が必要) */
+ const md=(i,I)=>{const J=I.filter(j=>j!==i);return mean(J.map(j=>D[i][j]))};
+ const near=(a,b)=>{const A=grp[a];if(A.length<3||!grp[b].length)return null;const loo=A.map(i=>md(i,A));
+  const pct=(d,ex)=>{let t=0,n=0;loo.forEach((v,k)=>{if(k===ex)return;n++;t+=v>d?1:v===d?.5:0});return 100*t/n};
+  if(a===b)return{per:A.map((_,k)=>pct(loo[k],k)),v:null};const per=grp[b].map(i=>pct(md(i,A),-1));return{per,v:mean(per)}};
+ const NM=GL.map((_,a)=>GL.map((_,b)=>near(a,b)));
+ /* 群どうしの同一筆者の確率(行の群を基準にして、列の群を比べる) */
+ const PM=GL.map((a,x)=>GL.map((b,y)=>x===y?(R[x].coh?R[x].coh.p:null):(a.items.length>=2&&b.items.length?pairScore(a.items,b.items).p:null)));
+ /* 全特徴量(保存用) */
+ Stylo.setExclude([]);const allI=arts,PF=Stylo.distances(allI.length>=2?allI:[allI[0],allI[0]]),FAMS=Stylo.FAMILIES.filter(f=>PF.feats[0][f]||(PF.afeats[0]&&PF.afeats[0][f])||(PF.efeats[0]&&PF.efeats[0][f]));
+ const val=(i,f)=>PF.afeats[i]&&PF.afeats[i][f]?PF.afeats[i][f]:(f==='強調・装飾'?(PF.efeats[i]&&PF.efeats[i][f]):PF.feats[i][f]);
+ Stylo.setExclude(Stylo.CONTENT);Stylo.setExcludeItems([]);
+ LAST={GL,bi,R,arts,D,mr,grp,cross,base,PM,NM,allI,PF,FAMS,val,mixed};render();return true}
+
+/* ---------- 散布図・樹形図・ワードクラウド・共起ネットワーク ---------- */
+const PAL=['#d6402f','#1f77b4','#2a9d5c','#e08a00','#8a5bb5','#0a8f8f','#b0407a','#7a7a00'];
+const RS=(t,b,id)=>`<details class="rs" open${id?` id="${id}"`:''}><summary>${t}</summary>${b}</details>`;
+const gcol=(L,g)=>g===L.bi?'#8d8d92':PAL[(g<L.bi?g:g-1)%PAL.length];
+function scatterSvg(L,on){const I=L.GL.map((_,gi)=>gi).filter(gi=>on.has(gi)).flatMap(gi=>L.grp[gi]),n=I.length;if(n<3)return '<p class="dim small">3本以上の文章を選んでください</p>';
+ const DS=I.map(i=>I.map(j=>L.D[i][j])),P0=Stylo.mds(DS),P=[];I.forEach((i,k)=>P[i]=P0[k]);const W=360,H=320,m=26;
+ const gOf=i=>L.grp.findIndex(g=>g.includes(i)),col=g=>gcol(L,g);
+ const E=[];L.GL.forEach((_,gi)=>{if(!on.has(gi))return;const ix=L.grp[gi];if(ix.length<2)return;const mx=mean(ix.map(i=>P[i][0])),my=mean(ix.map(i=>P[i][1]));
+  const sxx=mean(ix.map(i=>(P[i][0]-mx)**2)),syy=mean(ix.map(i=>(P[i][1]-my)**2)),sxy=mean(ix.map(i=>(P[i][0]-mx)*(P[i][1]-my)));
+  const tr=sxx+syy,df=Math.hypot((sxx-syy)/2,sxy),l1=tr/2+df,l2=Math.max(tr/2-df,0),a=Math.atan2(2*sxy,sxx-syy)/2;E.push({gi,mx,my,a,r1:2*Math.sqrt(l1),r2:2*Math.sqrt(l2)})});
+ const ext=[];E.forEach(e=>{const c=Math.cos(e.a),s2=Math.sin(e.a),hx=Math.hypot(e.r1*c,e.r2*s2),hy=Math.hypot(e.r1*s2,e.r2*c);ext.push([e.mx-hx,e.mx+hx,e.my-hy,e.my+hy])});
+ const PP=I.map(i=>P[i]);const xs=[...PP.map(p=>p[0]),...ext.flatMap(v=>[v[0],v[1]])],ys=[...PP.map(p=>p[1]),...ext.flatMap(v=>[v[2],v[3]])],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const pd=26,k=Math.min((W-m-10-2*pd)/((x1-x0)||1),(H-m-10-2*pd)/((y1-y0)||1)),ox=m+pd+((W-m-10-2*pd)-(x1-x0)*k)/2,oy=10+pd+((H-m-10-2*pd)-(y1-y0)*k)/2,tx=v=>ox+(v-x0)*k,ty=v=>oy+(y1-v)*k;
+ const a2=[],b2=[];for(let u=0;u<n;u++)for(let v=u+1;v<n;v++){const i=I[u],j=I[v];a2.push(L.D[i][j]);b2.push(Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]))}
+ const ma=mean(a2),mb=mean(b2);let sab=0,saa=0,sbb=0;a2.forEach((v,i)=>{sab+=(v-ma)*(b2[i]-mb);saa+=(v-ma)**2;sbb+=(b2[i]-mb)**2});const fit=saa&&sbb?sab*sab/(saa*sbb):0;
+ let g=`<rect x="${m}" y="10" width="${W-m-10}" height="${H-m-10}" fill="#fff" stroke="#cfcfd4"/>`;
+ for(let t=1;t<4;t++){g+=`<line x1="${m+(W-m-10)*t/4}" y1="10" x2="${m+(W-m-10)*t/4}" y2="${H-m}" stroke="#eee"/><line x1="${m}" y1="${10+(H-m-10)*t/4}" x2="${W-10}" y2="${10+(H-m-10)*t/4}" stroke="#eee"/>`}
+ E.forEach(e=>{const c=col(e.gi),deg=-e.a*180/Math.PI;g+=`<ellipse cx="${tx(e.mx).toFixed(1)}" cy="${ty(e.my).toFixed(1)}" rx="${Math.max(e.r1*k,5).toFixed(1)}" ry="${Math.max(e.r2*k,5).toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${tx(e.mx).toFixed(1)} ${ty(e.my).toFixed(1)})" fill="${c}" fill-opacity=".13" stroke="${c}" stroke-width="1.5"/>`});
+ g+=I.map(i=>[P[i],i]).map(([p,i])=>`<circle data-i="${i}" cx="${tx(p[0]).toFixed(1)}" cy="${ty(p[1]).toFixed(1)}" r="5" fill="${col(gOf(i))}" fill-opacity=".9" stroke="#fff" stroke-width="1.2" style="cursor:pointer"/>`).join('');
+ E.forEach(e=>{const c=col(e.gi),x=tx(e.mx),y=ty(e.my);g+=`<g data-g="${e.gi}" style="cursor:pointer"><rect x="${(x-8).toFixed(1)}" y="${(y-8).toFixed(1)}" width="16" height="16" fill="transparent"/><path d="M${(x-6).toFixed(1)} ${y.toFixed(1)}h12M${x.toFixed(1)} ${(y-6).toFixed(1)}v12" stroke="${c}" stroke-width="2.4"/></g>`});
+ g+=`<text x="${W-14}" y="${H-m-6}" font-size="11" fill="#888" text-anchor="end">距離の再現 ${(fit*100).toFixed(0)}%</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="散布図">${g}</svg>`}
+function scatter(L){if(L.D.length<3)return '';
+ return '<div class="card" style="padding:.6rem;position:relative" id="mapc"><div class="small" style="display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin-bottom:.3rem">'+L.GL.map((q,gi)=>`<label><input type="checkbox" class="sck" value="${gi}" checked> <span class="sw" style="background:${gcol(L,gi)};width:.7rem;height:.7rem;border-radius:50%;margin:0 .25rem 0 0"></span>${ESC(gname(q))}</label>`).join('')+'</div><div id="scsvg"></div><div class="tip" hidden style="position:absolute;background:#222;color:#fff;border-radius:8px;padding:.3rem .55rem;font-size:.82rem;max-width:14rem;pointer-events:none;z-index:5"></div></div>'}
+function scDraw(){const L=LAST,box=$('#scsvg');if(!box)return;box.innerHTML=scatterSvg(L,new Set([...document.querySelectorAll('.sck:checked')].map(x=>+x.value)))}
+function dendro(L){const n=L.D.length;if(n<3)return '';const root=Stylo.cluster(L.D),order=[];
+ (function w(t){if(t.leaf!==undefined){order.push(t.leaf);return}w(t.left);w(t.right)})(root);
+ const pos={};order.forEach((l,i)=>pos[l]=i);const mh=t=>t.leaf!==undefined?0:Math.max(t.h,mh(t.left),mh(t.right)),maxH=mh(root)||1;
+ const gOf=i=>L.grp.findIndex(g=>g.includes(i)),col=g=>gcol(L,g);
+ const LW=110,W=360,rh=20,H=n*rh+12,sx=x=>LW+(x/maxH)*(W-LW-12);let p='';
+ (function d(t){if(t.leaf!==undefined)return{y:pos[t.leaf]*rh+rh/2+6,x:LW};const a=d(t.left),b=d(t.right),x=sx(t.h);p+=`<path d="M${a.x},${a.y}H${x}V${b.y}H${b.x}" fill="none" stroke="#9a9aa0"/>`;return{y:(a.y+b.y)/2,x}})(root);
+ const lab=order.map(l=>{const c=col(gOf(l)),y=pos[l]*rh+rh/2+6;const nm=L.arts[l].disp,sh=nm.length>10?nm.slice(0,10)+'…':nm;return `<circle cx="${LW-4}" cy="${y}" r="4" fill="${c}"/><text x="${LW-12}" y="${y+4}" text-anchor="end" font-size="12" fill="#333">${ESC(sh)}</text><rect data-i="${l}" x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="transparent" style="cursor:pointer"/>`}).join('');
+ return `<div class="card" style="padding:.6rem;position:relative"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="樹形図">${p}${lab}</svg><div class="tip" hidden style="position:absolute;background:#222;color:#fff;border-radius:8px;padding:.3rem .55rem;font-size:.82rem;max-width:14rem;pointer-events:none;z-index:5"></div></div>`}
+const WK=[['名詞','#1f5fa8'],['固有名詞','#b0407a'],['動詞','#2a9d5c'],['形容詞','#e08a00'],['副詞','#8a5bb5']];
+const gChecks=(L,c)=>L.GL.map((g,i)=>`<label class="small"><input type="checkbox" class="${c}g" value="${i}"${i===0?' checked':''}> ${ESC(gname(g))}</label>`).join('');
+const artSel=(L,c)=>{const on=[...document.querySelectorAll('.'+c+'g:checked')].map(x=>+x.value),el=$('#'+c+'sel'),v=el?el.value:'';
+ const h='<option value="">すべての文章</option>'+on.flatMap(gi=>L.grp[gi]).map(i=>`<option value="${i}">${ESC(full2(L.arts[i]))}</option>`).join('');if(el){el.innerHTML=h;if([...el.options].some(o=>o.value===v))el.value=v}return h};
+const pickIds=(L,c)=>{const v=$('#'+c+'sel').value;if(v!=='')return [+v];return [...document.querySelectorAll('.'+c+'g:checked')].flatMap(x=>L.grp[+x.value])};
+const SELST='font:inherit;font-size:.9rem;padding:.25rem;border:1px solid var(--line);border-radius:8px;max-width:100%';
+function wcHtml(L){return `<div class="card" id="wc"><div style="display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin-bottom:.3rem">${gChecks(L,'wc')}</div><div style="display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center"><select id="wcsel" style="${SELST}"></select>`
+ +WK.map(([k,c],i)=>`<label class="small"><input type="checkbox" class="wck" value="${k}"${i<2?' checked':''}> <span style="color:${c}">${k}</span></label>`).join('')+'</div><svg id="wcsvg" viewBox="0 0 360 260" style="width:100%;height:auto;display:block;margin-top:.4rem"></svg></div>'}
+function wcCounts(L,ids){const m=new Map();
+ for(const i of ids){const w=Stylo.words(L.arts[i].text)||[];for(const x of w){const key=x.k+'\u0001'+x.w;m.set(key,(m.get(key)||0)+x.n)}}
+ return [...m].map(([key,n])=>{const [k,w]=key.split('\u0001');return{w,k,n}})}
+function wcDraw(){const L=LAST,sel=$('#wcsel');if(!sel)return;const kinds=new Set([...document.querySelectorAll('.wck:checked')].map(x=>x.value)),svg=$('#wcsvg');
+ const ws=wcCounts(L,pickIds(L,'wc')).filter(x=>kinds.has(x.k)).sort((a,b)=>b.n-a.n).slice(0,45);
+ if(!ws.length){svg.innerHTML='<text x="180" y="130" text-anchor="middle" font-size="13" fill="#999">'+(pickIds(L,'wc').length?'語がありません':'群を選んでください')+'</text>';return}
+ const W=360,H=260,mx=ws[0].n,mn=ws[ws.length-1].n,col=Object.fromEntries(WK),placed=[],out=[];
+ const wid=(t,fs)=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)<256?.55:1)*fs,0);
+ ws.forEach(x=>{const fs=12+(mx>mn?Math.sqrt((x.n-mn)/(mx-mn)):1)*30,w=wid(x.w,fs),h=fs*1.15;let ok=false;
+  for(let t=0;t<2500&&!ok;t++){const a=t*.35,r=3*a,cx=W/2+r*Math.cos(a)*1.5,cy=H/2+r*Math.sin(a),x0=cx-w/2,y0=cy-h/2;
+   if(x0<2||x0+w>W-2||y0<2||y0+h>H-2)continue;
+   if(placed.some(p=>x0<p[0]+p[2]+2&&x0+w+2>p[0]&&y0<p[1]+p[3]+1&&y0+h+1>p[1]))continue;
+   placed.push([x0,y0,w,h]);out.push(`<text x="${cx.toFixed(1)}" y="${(cy+fs*.35).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="700" fill="${col[x.k]}" text-anchor="middle"><title>${ESC(x.w)} ${x.n}</title>${ESC(x.w)}</text>`);ok=true}});
+ svg.innerHTML=out.join('')}
+function cnHtml(L){return `<div class="card" id="cn"><div style="display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin-bottom:.3rem">${gChecks(L,'cn')}</div><div style="display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center"><select id="cnsel" style="${SELST}"></select>`
+ +WK.map(([k,c],i)=>`<label class="small"><input type="checkbox" class="cnk" value="${k}"${i<2?' checked':''}> <span style="color:${c}">${k}</span></label>`).join('')+'</div><svg id="cnsvg" viewBox="0 0 360 300" style="width:100%;height:auto;display:block;margin-top:.4rem"></svg></div>'}
+function cnDraw(){const L=LAST,sel=$('#cnsel');if(!sel)return;const svg=$('#cnsvg'),ids=pickIds(L,'cn'),kinds=new Set([...document.querySelectorAll('.cnk:checked')].map(x=>x.value)),col=Object.fromEntries(WK);
+ const say=t=>{svg.innerHTML=`<text x="180" y="150" text-anchor="middle" font-size="13" fill="#999">${t}</text>`};
+ if(!ids.length){say('群を選んでください');return}
+ const cs=ids.map(i=>Stylo.cooc(L.arts[i].text));if(cs.some(c=>c==null)){say('この保存ファイルには共起がありません');return}
+ const cnt=new Map();ids.forEach(i=>(Stylo.words(L.arts[i].text)||[]).forEach(x=>{const k=x.k+'\u0001'+x.w;cnt.set(k,(cnt.get(k)||0)+x.n)}));
+ const ed=new Map();cs.forEach(c=>c.forEach(([a,b,n])=>{const k=a+'\u0002'+b;ed.set(k,(ed.get(k)||0)+n)}));
+ const okk=k=>kinds.has(k.split('\u0001')[0]);
+ const deg=new Map();for(const [k,n] of ed){const [a,b]=k.split('\u0002');if(!okk(a)||!okk(b))continue;deg.set(a,(deg.get(a)||0)+n);deg.set(b,(deg.get(b)||0)+n)}
+ const nodes=[...deg].sort((a,b)=>b[1]-a[1]).slice(0,24).map(x=>x[0]),idx=new Map(nodes.map((k,i)=>[k,i]));
+ const E=[];for(const [k,n] of ed){const [a,b]=k.split('\u0002');if(idx.has(a)&&idx.has(b))E.push([idx.get(a),idx.get(b),n])}
+ if(!E.length){say('共起する語の組がありません');return}
+ const W=360,H=300,N=nodes.length,P=nodes.map((_,i)=>[W/2+90*Math.cos(2*Math.PI*i/N),H/2+90*Math.sin(2*Math.PI*i/N)]),kk=Math.sqrt(W*H/N);
+ for(let it=0;it<300;it++){const t=1-it/300,D=nodes.map(()=>[0,0]);
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){let dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],d=Math.hypot(dx,dy)||.01;const f=kk*kk/d;dx/=d;dy/=d;D[i][0]+=dx*f;D[i][1]+=dy*f;D[j][0]-=dx*f;D[j][1]-=dy*f}
+  for(const [a,b,n] of E){let dx=P[a][0]-P[b][0],dy=P[a][1]-P[b][1],d=Math.hypot(dx,dy)||.01;const f=d*d/kk*(.25+.3*Math.log(1+n));dx/=d;dy/=d;D[a][0]-=dx*f;D[a][1]-=dy*f;D[b][0]+=dx*f;D[b][1]+=dy*f}
+  for(let i=0;i<N;i++){const d=Math.hypot(D[i][0],D[i][1])||1,m=Math.min(d,12*t+1);P[i][0]+=D[i][0]/d*m;P[i][1]+=D[i][1]/d*m;P[i][0]+=(W/2-P[i][0])*.03;P[i][1]+=(H/2-P[i][1])*.03}}
+ const x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1])),mg=34,sc=Math.min((W-2*mg)/((x1-x0)||1),(H-2*mg)/((y1-y0)||1)),Q=P.map(p=>[W/2+(p[0]-(x0+x1)/2)*sc,H/2+(p[1]-(y0+y1)/2)*sc]);
+ const mx=Math.max(...nodes.map(k=>cnt.get(k)||1)),emx=Math.max(...E.map(e=>e[2]));
+ svg.innerHTML=E.map(([a,b,n])=>`<line x1="${Q[a][0].toFixed(1)}" y1="${Q[a][1].toFixed(1)}" x2="${Q[b][0].toFixed(1)}" y2="${Q[b][1].toFixed(1)}" stroke="#9a9aa0" stroke-opacity=".55" stroke-width="${(.6+3.4*n/emx).toFixed(1)}"><title>${ESC(nodes[a].split('\u0001')[1])} × ${ESC(nodes[b].split('\u0001')[1])} ${n}</title></line>`).join('')
+  +nodes.map((k,i)=>{const [kd,w]=k.split('\u0001'),r=4+7*Math.sqrt((cnt.get(k)||1)/mx);return `<circle cx="${Q[i][0].toFixed(1)}" cy="${Q[i][1].toFixed(1)}" r="${r.toFixed(1)}" fill="${col[kd]}" fill-opacity=".85" stroke="#fff" stroke-width="1"><title>${ESC(w)} ${cnt.get(k)||0}</title></circle><text x="${Q[i][0].toFixed(1)}" y="${(Q[i][1]-r-3).toFixed(1)}" font-size="11" text-anchor="middle" fill="#333" paint-order="stroke" stroke="#fff" stroke-width="3">${ESC(w)}</text>`}).join('')}
+document.addEventListener('change',e=>{const c=e.target.classList;if(c.contains('sck'))scDraw();if(c.contains('wcg'))artSel(LAST,'wc');if(c.contains('cng'))artSel(LAST,'cn');if(c.contains('wcg')||e.target.id==='wcsel'||e.target.classList.contains('wck'))wcDraw();if(c.contains('cng')||e.target.id==='cnsel'||e.target.classList.contains('cnk'))cnDraw()});
+function tipShow(c){const L=LAST,box=c.closest('.card'),t=box.querySelector('.tip'),bb=box.getBoundingClientRect(),r=c.getBoundingClientRect();
+ if(c.dataset.g!=null)t.innerHTML='<b>'+ESC(gname(L.GL[+c.dataset.g]))+'</b>';else{const i=+c.dataset.i,x=L.arts[i],full=L.mr.names[i],nm=x.disp||full,ti=x&&x.title&&x.title!==full?x.title:'';t.innerHTML='<b>'+ESC(nm)+'</b>'+(nm!==full?'<br>'+ESC(full):'')+(ti?'<br>'+ESC(ti):'')}t.hidden=false;
+ const w=t.offsetWidth;let lx=r.left-bb.left+r.width/2-w/2;lx=Math.max(4,Math.min(lx,bb.width-w-4));t.style.left=lx+'px';
+ let ty=r.top-bb.top-t.offsetHeight-6;if(ty<2)ty=r.bottom-bb.top+6;t.style.top=ty+'px'}
+const tipHide=()=>document.querySelectorAll('#map .tip').forEach(t=>t.hidden=true);
+$('#map').addEventListener('click',e=>{const c=e.target.closest('[data-i],[data-g]');tipHide();if(c)tipShow(c)});
+$('#map').addEventListener('mouseover',e=>{const c=e.target.closest('[data-i],[data-g]');if(c){tipHide();tipShow(c)}});
+$('#map').addEventListener('mouseout',e=>{if(e.target.closest('[data-i],[data-g]'))tipHide()});
+
+/* ---------- 結果の表示 ---------- */
+/* 基準: cal=校正データ(同一筆者の確率)、ref=基準群(基準の群を100%とした類似度) */
+let UNIT='cal',SORT='score';
+const gname=g=>g.name+(g.isBase?'(基準)':'');
+const pc=v=>v==null?'—':(v*100).toFixed(0)+'%',pcs=v=>v==null?'—':v.toFixed(0)+'%';
+const bar=(label,sub,txt,w)=>`<div class="arow"><span class="t" title="${ESC(label)}">${ESC(label)}</span><span class="dim">${sub}</span><div class="ab"><i style="width:${Math.max(0,Math.min(100,w))}%"></i></div><b>${txt}</b></div>`;
+/* 群の数字: 校正データでは同一筆者の確率、基準群では類似度 */
+const mainOf=(L,k)=>{const r=L.R[k];if(k===L.bi)return UNIT==='cal'?(r.coh&&r.coh.p!=null?r.coh.p*100:null):null;if(UNIT==='cal')return r.s.p!=null?r.s.p*100:null;const m=L.NM[L.bi][k];return m?m.v:null};
+/* 信頼度: この字数で、同じ書き手かどうかを正しく判定できた割合(校正のブログで測ったもの) */
+const relOf=(L,a,b)=>{const t=g=>g.items.reduce((s,x)=>s+x.len,0),A=L.GL[a],B=L.GL[b];return Stylo.reliability(t(A),t(B),t(A)/A.items.length,t(B)/B.items.length)};
+const cohOf=r=>r.coh&&r.coh.p!=null?r.coh.p*100:null;
+function featHtml(F){if(!F)return '<span class="dim small">計算できません</span>';
+ return window.MODERN.fams.filter(f=>F[f]).map(f=>{const x=F[f],its=(x.items||[]).filter(it=>it.p>=.9||it.p<=.1).sort((a,b)=>Math.abs(b.p-.5)-Math.abs(a.p-.5)).slice(0,8);
+  const row=`<span class="t">${ESC(f)}</span><div class="ab"><i style="width:${x.r}%"></i></div><b>${x.r.toFixed(0)}</b>`;
+  return its.length?`<details class="ft"><summary class="arow f">${row}</summary>${its.map(it=>`<div class="fi"><span>${ESC(it.name)}</span><span class="${it.p>=.5?'up':'dn'}">${it.p>=.5?'多い':'少ない'}</span></div>`).join('')}</details>`:`<div class="arow f">${row}</div>`}).join('')}
+function resHtml(L){
+ const nm=g=>g.custom?g.raw:g.mark,ord=L.GL.map((_,k)=>k).filter(k=>k!==L.bi).sort(SORT==='name'?(a,b)=>nm(L.GL[a]).localeCompare(nm(L.GL[b]),'ja',{numeric:true}):(a,b)=>(mainOf(L,b)??-1)-(mainOf(L,a)??-1));
+ return [L.bi,...ord].map(k=>{const g=L.GL[k],r=L.R[k],items=g.items,len=Math.round(mean(items.map(x=>x.len))),isB=k===L.bi,v=mainOf(L,k);
+  const cal=UNIT==='cal',perH=cal?'文章別の同一筆者の確率':'文章別の近さ';
+  const nmk=L.NM[L.bi][k];let per='';if(isB){if(cal&&r.coh)per=r.coh.per.map((s,j)=>bar(full2(items[j]),items[j].len+'字',pc(s.p),(s.p||0)*100)).join('');else if(!cal&&nmk)per=nmk.per.map((v,j)=>bar(full2(items[j]),items[j].len+'字',pcs(v),v)).join('')}
+  else if(cal)per=r.per.map((s,j)=>bar(full2(items[j]),items[j].len+'字',pc(s.p),(s.p||0)*100)).join('');else if(nmk)per=nmk.per.map((v,j)=>bar(full2(items[j]),items[j].len+'字',pcs(v),v)).join('');
+  const ch=isB||!cal?null:cohOf(r),cohH=ch==null?'':`<h3>群のまとまり</h3><div class="arow c"><div class="ab"><i style="width:${Math.max(0,Math.min(100,ch))}%"></i></div><b>${pcs(ch)}</b></div>`;
+  const st=!isB&&r.stance?`<h3>話題・立場</h3><div class="arow"><span class="t" style="grid-column:1/3">話題の類似</span><div class="ab"><i style="width:${Math.max(0,Math.min(100,r.stance.sim*100))}%"></i></div><b>${r.stance.sim.toFixed(2)}</b></div><div class="arow"><span class="t" style="grid-column:1/3">立場・評価の近さ</span><div class="ab"><i style="width:${Math.max(0,Math.min(100,r.stance.Tc))}%"></i></div><b>${r.stance.Tc.toFixed(0)}</b></div>`:'';
+  const rl=isB?null:relOf(L,L.bi,k),lab=isB?(cal?'群のまとまり':''):(cal?'同一筆者の確率':'基準との近さ'),num=isB&&!cal?'':`<div class="num">${pcs(v)}</div><div class="nl dim small">${lab}${rl!=null?`<br><span class="rel">信頼度 ${pcs(rl*100)}</span>`:''}</div>`;
+  return `<details class="grp${isB?' gb':''}" data-k="${k}"><summary><div class="gh"><b>${ESC(gname(g))}</b><span class="dim">${items.length}本 ・ 平均${len}字</span>${g.memo?`<span class="gmemo dim">${ESC(g.memo)}</span>`:''}</div><div>${num}</div></summary>
+  <div class="ev">${cohH}${per?`<h3>${perH}</h3>${per}`:''}<h3>特徴</h3>${featHtml(r.feat)}${st}<p>${isB?'':`<button type="button" class="sm" data-b="${k}">基準にする</button> `}<button type="button" class="sm" data-g="${k}">この群の結果を保存</button></p></div></details>`}).join('')}
+function matHtml(L){if(L.GL.length<2)return '';const cal=UNIT==='cal';
+ return '<div style="overflow-x:auto"><table class="mat"><tr><th></th>'+L.GL.map(g=>`<th title="${ESC(gname(g))}">${ESC(g.mark)}</th>`).join('')+'</tr>'+L.GL.map((g,a)=>`<tr><th title="${ESC(gname(g))}">${ESC(g.mark)}</th>`+L.GL.map((_,b)=>{
+  let v;if(cal)v=L.PM[a][b]==null?null:L.PM[a][b]*100;else{const m=a===b?null:L.NM[a][b];v=m?m.v:null}
+  const rl=a===b?null:relOf(L,a,b);return v==null?'<td>—</td>':`<td class="${v>=(cal?80:50)?'g':v<(cal?20:10)?'rd':''}"${rl!=null?` title="信頼度 ${(rl*100).toFixed(0)}%"`:''}>${v.toFixed(0)}%</td>`}).join('')+'</tr>').join('')+'</table></div>'}
+function redraw(){const L=LAST,open=[...document.querySelectorAll('#res details.grp[open]')].map(x=>x.dataset.k);$('#res').innerHTML=(UNIT==='ref'&&L.grp[L.bi].length<3?'<p class="warn">基準群で比べるには、基準の群に3本以上の文章が必要です</p>':'')+resHtml(L);open.forEach(k=>{const d=document.querySelector(`#res details.grp[data-k="${k}"]`);if(d)d.open=true});
+ const m=matHtml(L);$('#mat').innerHTML=m?RS(UNIT==='cal'?'群どうしの同一筆者の確率':'群どうしの基準との近さ',m,'s-mat'):''}
+$('#sumTxt').addEventListener('change',e=>{if(!LAST)return;if(e.target.name==='unit')UNIT=e.target.value;else if(e.target.name==='sort')SORT=e.target.value;else return;redraw()});
+function render(){const L=LAST;let W='';
+ if(!Stylo.hasTokenizer())W+='<p class="warn">辞書が未読み込みです。品詞・語彙・拍の観点が入っていません。読み込み後に、もう一度分析してください。</p>';
+ $('#warn').innerHTML=W;
+ $('#sumTxt').innerHTML=`<span class="small">基準: <label><input type="radio" name="unit" value="cal"${UNIT==='cal'?' checked':''}> 校正データ</label> <label><input type="radio" name="unit" value="ref"${UNIT==='ref'?' checked':''}> 基準群</label></span><br><span class="small">並び: <label><input type="radio" name="sort" value="score"${SORT==='score'?' checked':''}> 点数順</label> <label><input type="radio" name="sort" value="name"${SORT==='name'?' checked':''}> 名前順</label></span>`;
+ redraw();
+ {const sc=scatter(L),dn=dendro(L);$('#map').innerHTML=(sc?RS('散布図',sc,'s-sc'):'')+(dn?RS('樹形図',dn,'s-dn'):'')+RS('ワードクラウド',wcHtml(L),'s-wc')+RS('共起ネットワーク',cnHtml(L),'s-cn')}scDraw();artSel(L,'wc');artSel(L,'cn');wcDraw();cnDraw();
+ showOut()}
+const short=(g,x)=>x.name.replace(g.mark+'・','');
+const full2=x=>x.disp+' '+x.name.replace(/^[^・]*・/,'');
+$('#res').addEventListener('click',e=>{const L=LAST;if(!L)return;const nb=e.target.closest('button[data-b]');if(nb){const g=L.GL[+nb.dataset.b].src;if(GS.includes(g)){setBase(g);run()}return}const b=e.target.closest('button[data-g]');
+ try{if(b){const g=L.GL[+b.dataset.g];writeFrozen(g.raw&&!/^群\d+$/.test(g.raw)?g.raw:g.mark,'group',g.items.map(x=>recOf(x,short(g,x))),g.memo)}}catch(err){alert(err.message)}});
+$('#reopen').onclick=()=>{if(history.state&&history.state.mnt==='out')history.back();else showIn()};
+
+/* ---------- 保存(本文は含めず、文章は冒頭10字だけ) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+async function makeZip(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1)),dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate());
+ for(const [name,text] of files){const nb=te.encode(name),raw=te.encode(text),crc=CRC(raw),db=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,8,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,nb.length,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,8,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  parts.push(h,nb,db);cen.push(c,nb);off+=30+nb.length+db.length}
+ const csz=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e],{type:'application/zip'})}
+/* 結果の保存: 群ごとのフォルダに、群の結果(group.json)と文章ごとの結果(A1.json など)を入れる */
+$('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
+ const svc={name:'MNT',version:Stylo.VERSION},J=o=>JSON.stringify(o,(k,v)=>typeof v==='number'&&!isFinite(v)?'\u0000'+v:v,1);
+ const frz=(x,nm)=>{try{return recOf(x,nm)}catch(e){return null}};
+ const feats=i=>Object.fromEntries(L.FAMS.map(f=>{const v=L.val(i,f);return v?[f,Object.fromEntries(Object.keys(v).map(n=>[n,rd(+v[n])]))]:null}).filter(Boolean));
+ const featOut=F=>F?Object.fromEntries(Object.entries(F).map(([f,x])=>[f,{位置:rd(x.r),項目:x.items?Object.fromEntries(x.items.map(it=>[it.name,rd(it.p)])):null}])):null;
+ const used=new Set(),dir=n=>{let d=SAFE(n),k=2;while(used.has(d))d=SAFE(n)+'('+k+++')';used.add(d);return d};
+ const files=[],dirs=L.GL.map(g=>dir(g.folder));
+ files.push(['summary.json',J({app:'stylo-check',kind:'result',name:$('#aname').value.trim(),fmtVer:Stylo.FEATURE_FORMAT,tokenizer:Stylo.TOKENIZER,service:svc,created:new Date().toISOString(),mixedFormat:L.mixed,
+  groups:L.GL.map((g,k)=>({name:g.name,raw:g.raw,folder:dirs[k],base:k===L.bi,n:g.items.length,備考:g.memo,同一筆者の確率:k===L.bi?null:rd(L.R[k].s.p),尤度比:k===L.bi?null:rd(L.R[k].s.lr),基準との近さ:k===L.bi||!L.NM[L.bi][k]?null:rd(L.NM[L.bi][k].v),信頼度:k===L.bi?null:rd(relOf(L,L.bi,k)),総合点:k===L.bi?null:rd(L.R[k].s.abs)})),
+  群どうしの同一筆者の確率:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,rd(L.PM[a][b])]))})),
+  群どうしの基準との近さ:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,a===b||!L.NM[a][b]?null:rd(L.NM[a][b].v)]))})),
+  群どうしの信頼度:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,a===b?null:rd(relOf(L,a,b))]))})),
+  文章どうしの距離:{名前:L.mr.names,行列:L.D.map(r=>r.map(v=>rd(v/L.base)))}})]);
+ if(UD.length)files.push(['userdict.json',J({app:'stylo-check',kind:'userdict',service:svc,words:UD})]);
+ L.GL.forEach((g,k)=>{const r=L.R[k],isB=k===L.bi,q=r.s&&r.s.q,T=q&&q.trend;
+  const nmk=L.NM[L.bi][k];files.push([dirs[k]+'/group.json',J({service:svc,名前:g.name,備考:g.memo,基準:isB,文章数:g.items.length,
+   同一筆者の確率:isB?null:rd(r.s.p),尤度比:isB?null:rd(r.s.lr),基準との近さ:isB||!nmk?null:rd(nmk.v),信頼度:isB?null:rd(relOf(L,L.bi,k)),総合点:isB?null:rd(r.s.abs),内訳:q?Object.fromEntries(P3(q).map(([n,v])=>[n,rd(v)])):null,
+   群のまとまり:{同一筆者の確率:r.coh?rd(r.coh.p):null},
+   特徴:featOut(r.feat),
+   観点ごと:q?q.rows.filter(x=>x.fam!=='総合').map(x=>({観点:x.fam,近さ:x.R!=null?rd(SC(x.R)):null,差の指標:rd(x.R),重み:rd(x.weight),AB間:rd(x.cross),内側:rd(x.within)})):null,
+   傾向:T?{点数:rd(T.score),特徴量:T.all.map(y=>({観点:y.fam,名前:y.name,基準の平均:rd(y.mA),群の平均:rd(y.mB),標準化した差:rd(y.d)}))}:null,
+   話題・立場:r.stance?{話題の類似:rd(r.stance.sim),立場の近さ:rd(r.stance.Tc)}:null})]);
+  L.grp[k].forEach((i,j)=>{const x=L.allI[i],nm=x.name.replace(/^[^・]*・/,''),s=r.per?r.per[j]:null,nv=nmk?nmk.per[j]:null;
+   files.push([`${dirs[k]}/${SAFE(x.disp||String(j+1))}.json`,J({app:'stylo-check',kind:'result-article',service:svc,名前:nm,備考:x.memo||'',番号:x.disp||null,群:g.name,冒頭10字:x.head,形式:x.art?.format??null,本文字数:x.len,本文のハッシュ:x.hash||null,
+    同一筆者の確率:s?rd(s.p):null,総合点:s?rd(s.abs):null,基準との近さ:rd(nv),特徴量:feats(i),load:frz(x,nm)})])})});
+ const z=await makeZip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=($('#aname').value.trim()?SAFE($('#aname').value.trim()):'result')+'-v'+Stylo.VERSION+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+$('#dlc').onclick=()=>{const L=LAST;if(!L)return;const R=[['MNT v'+Stylo.VERSION],['群','同一筆者の確率','基準との近さ','信頼度','群のまとまり','備考']];
+ L.GL.forEach((g,k)=>{const r=L.R[k],m=L.NM[L.bi][k];R.push([gname(g),k===L.bi?'':rd(r.s.p)??'',k===L.bi||!m?'':rd(m.v)??'',k===L.bi?'':rd(relOf(L,L.bi,k))??'',r.coh?rd(r.coh.p)??'':'',g.memo||''])});
+ R.push([]);R.push(['群','特徴の観点','位置']);L.GL.forEach((g,k)=>{const F=L.R[k].feat;if(F)for(const f in F)R.push([gname(g),f,rd(F[f].r)])});
+ R.push([]);R.push(['文章','群','冒頭10字','本文字数','備考']);L.allI.forEach((x,i)=>R.push([x.name,gname(L.GL[L.grp.findIndex(g=>g.includes(i))]),x.head,x.len,x.memo||'']));
+ dlFile('table-v'+Stylo.VERSION+'.csv','﻿'+R.map(r=>r.map(c=>{c=c==null?'':String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\n'),'text/csv')};
+
+udInit();
+$('#ver').textContent='v'+Stylo.VERSION;showVersions();restoreCarry();
+</script>
+
+<script type="module">
+import { loadMorph } from "./morph.js";
+const d = document.getElementById("dict");
+const MB = (b) => (b / 1e6).toFixed(0);
+const MSG = {
+  check: () => "辞書データを確認中…",
+  download: (got, total) => total ? `辞書データをダウンロード中 ${Math.round(got / total * 100)}%` : got ? `辞書データをダウンロード中 ${MB(got)}MB` : "辞書データをダウンロード中…",
+  unzip: () => "辞書データを展開中…",
+  save: () => "辞書データを保存中…",
+  init: () => "辞書データを読み込み中…",
+};
+d.textContent = MSG.check();
+window.MNT_DICT = loadMorph((stage, got, total) => { d.textContent = MSG[stage](got, total); })
+  .then((tk) => { Stylo.setTokenizer(tk); d.textContent = "辞書データ 準備完了"; })
+  .catch((e) => { console.error(e); d.textContent = "辞書データの読み込みに失敗しました(品詞・語彙・拍の観点を除いて分析します)"; });
+</script></body></html>

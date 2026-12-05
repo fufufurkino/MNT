@@ -14,7 +14,7 @@
   let TK = null;  // 形態素解析の関数(テキスト → Sudachi の形態素の配列)。読み込めた場合のみ
   const cache = new Map();
   const FZF = new Map(), FZG = new Map();  // 保存済みの結果から復元した特徴量(本文を持たない記事用)
-  const VERSION = "1.0.0", FEATURE_FORMAT = 1;
+  const VERSION = "1.1.0", FEATURE_FORMAT = 1;
   // 形態素解析の解析器と辞書。変えると点数が変わるため、変えたときは版の1桁目を上げる(docs/release.md)
   const TOKENIZER = "Sudachi+SudachiDict-small-20260723";
 
@@ -1425,15 +1425,21 @@
     const c = (L) => Math.log(Math.min(3000, Math.max(300, L)) / 1500), a = (abs - 75) / 10, lr = c(LR), lg = c(LG), r = Math.log(Math.min(6, nr) / 4), g = Math.log(Math.min(3, ng) / 2), d = Math.abs(lr - lg);
     return [1, a, lr, lg, r, g, d, a * lr, a * lg, a * r, a * g, a * d, a * a];
   }
+  // 短い文章(どちらかの平均が300字未満)の式。字数は 50〜300字に収めて使う
+  function lrXs(abs, nr, ng, LR, LG) {
+    const c = (L) => Math.log(Math.min(300, Math.max(50, L)) / 150), a = (abs - 75) / 10, lr = c(LR), lg = c(LG), r = Math.log(Math.min(6, nr) / 4), g = Math.log(Math.min(3, ng) / 2), d = Math.abs(lr - lg);
+    return [1, a, lr, lg, r, g, d, a * lr, a * lg, a * r, a * g, a * d, a * a];
+  }
   function sameProb(abs, nr, ng, LR, LG) {
-    const M = root.CALIB && root.CALIB.lr; if (!M || abs == null || !TK) return null;
-    if (nr < 2 || LR < 300 || LG < 300) return null;
-    const x = lrX(abs, nr, ng, LR, LG), z = Math.max(-M.cap, Math.min(M.cap, x.reduce((t, v, i) => t + v * M.w[i], 0)));
+    if (!root.CALIB || abs == null || !TK || nr < 2 || LR < 50 || LG < 50) return null;
+    const short = LR < 300 || LG < 300, M = short ? root.CALIB.lrS : root.CALIB.lr; if (!M) return null;
+    const x = (short ? lrXs : lrX)(abs, nr, ng, LR, LG), z = Math.max(-M.cap, Math.min(M.cap, x.reduce((t, v, i) => t + v * M.w[i], 0)));
     return { p: 1 / (1 + Math.exp(-z)), lr: Math.exp(z) };
   }
   // 信頼度: 比べる2つの文章の合計字数(少ないほう)で、校正のブログの検証用の組を正しく判定できた割合
-  function reliability(tA, tB) {
-    const T = root.CALIB && root.CALIB.rel; if (!T || !TK || !(tA > 0) || !(tB > 0)) return null;
+  // aA・aB は1本あたりの平均字数。どちらかが300字未満なら、短い文章の式の表を使う
+  function reliability(tA, tB, aA, aB) {
+    const T = root.CALIB && (aA < 300 || aB < 300 ? root.CALIB.relS : root.CALIB.rel); if (!T || !TK || !(tA > 0) || !(tB > 0) || aA < 50 || aB < 50) return null;
     const t = Math.min(tA, tB); for (const r of T) if (r.max == null || t < r.max) return r.acc; return null;
   }
 
@@ -1673,6 +1679,6 @@
 
   root.Stylo = { grams, topicShared: (A, B) => topicSim(A, B, true), against, distances: (items) => allDist(items), rawFeatures: (text) => features(text), featureTable: (texts, f) => { const Fs = texts.map((t) => features(t)); const names = Object.keys(Fs[0][f] || {}); return { names, rows: Fs.map((F) => names.map((n) => (n.includes("/千字") ? Math.log1p(F[f][n]) : F[f][n]))) }; },
     featureValues: (text) => features(text), artFeatureValues: (art) => artFeatures(art),
-    featureNames: (text) => { const F = features(text), o = {}; for (const f of FAMILIES) if (F[f] && typeof F[f] === "object") o[f] = Object.keys(F[f]); const art = parseArticle(text, { format: "plain" }), A = artFeatures(art); for (const f of ARTF) o[f] = Object.keys(A[f]); o[EMPHF] = Object.keys(emphFeatures({ len: 1000, text: "", spans: [], paras: [] }, EMKINDS)); return o; }, VERSION, FEATURE_FORMAT, TOKENIZER, freeze, thaw, words, cooc, topicSim, CONTENT: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], colloc: (text) => { const F = features(text); return F.__colS || null; }, many, simple, reference, overlap, setExclude: (a) => { EXCL = new Set(a); }, setExcludeItems: (a) => { EXCLI = new Set(a || []); }, profileOf, rarity, pctOf, famDev, MLENS, MSEQ, lrX, sameProb, reliability, PARA, setUserDict, userDict: () => UDICT.map((x) => ({ ...x })), USERPOS: Object.keys(UPOS), STANCE: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], compare, selfSplit, calibrate, keyness, topic, parseArticle, cluster, mds, norm, FAMILIES, setTokenizer: (t) => { TK = t; cache.clear(); }, hasTokenizer: () => !!TK };
+    featureNames: (text) => { const F = features(text), o = {}; for (const f of FAMILIES) if (F[f] && typeof F[f] === "object") o[f] = Object.keys(F[f]); const art = parseArticle(text, { format: "plain" }), A = artFeatures(art); for (const f of ARTF) o[f] = Object.keys(A[f]); o[EMPHF] = Object.keys(emphFeatures({ len: 1000, text: "", spans: [], paras: [] }, EMKINDS)); return o; }, VERSION, FEATURE_FORMAT, TOKENIZER, freeze, thaw, words, cooc, topicSim, CONTENT: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], colloc: (text) => { const F = features(text); return F.__colS || null; }, many, simple, reference, overlap, setExclude: (a) => { EXCL = new Set(a); }, setExcludeItems: (a) => { EXCLI = new Set(a || []); }, profileOf, rarity, pctOf, famDev, MLENS, MSEQ, lrX, lrXs, sameProb, reliability, PARA, setUserDict, userDict: () => UDICT.map((x) => ({ ...x })), USERPOS: Object.keys(UPOS), STANCE: ["立場・評価の語", "呼称・敬称", "評価語の結びつき", "タイトル・キャプション"], compare, selfSplit, calibrate, keyness, topic, parseArticle, cluster, mds, norm, FAMILIES, setTokenizer: (t) => { TK = t; cache.clear(); }, hasTokenizer: () => !!TK };
   if (typeof module !== "undefined") module.exports = root.Stylo;
 })(typeof window !== "undefined" ? window : globalThis);

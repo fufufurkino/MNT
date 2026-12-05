@@ -1,7 +1,8 @@
-# docs/calibration.md を作る。実行: python3 tests/blog/build_doc.py(先に fit_lr.js で lr_summary.json を作る)
+# docs/calibration.md を作る。実行: python3 tests/blog/build_doc.py(先に fit_lr.js で lr_summary.json を、fit_short.js で lrs_summary.json を作る)
 import os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 S = json.load(open(os.path.join(HERE, "lr_summary.json"), encoding="utf-8"))
+T = json.load(open(os.path.join(HERE, "lrs_summary.json"), encoding="utf-8"))
 f4 = lambda v: f"{v:.4f}"
 def evt(E):
     rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 | 総合点だけの AUC |", "|---|---|---|---|---|---|"]
@@ -14,6 +15,12 @@ def bins(B):
 coef = "\n".join(f"| {n} | {f4(a)} | {f4(b)} |" for n, a, b in zip(S["features"], S["w_dev"], S["w_all"]))
 rel = "\n".join(f"| {r['min']}字{'〜' + str(r['max'] - 1) + '字' if r['max'] else '以上'} | {r['件数']} | {r['acc']*100:.1f}% |" for r in S["信頼度"])
 N = S["基準群の近さ"]
+def evs(E):
+    rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 |", "|---|---|---|---|---|"]
+    for k, v in E.items(): rows.append(f"| {k} | {v['件数']} | {v['AUC']:.3f} | {v['Cllr']:.3f} | {v['正解率']*100:.1f}% |")
+    return "\n".join(rows)
+coefS = "\n".join(f"| {n} | {f4(a)} | {f4(b)} |" for n, a, b in zip(S["features"], T["w_dev"], T["w_all"]))
+relS = "\n".join(f"| {r['min']}字{'〜' + str(r['max'] - 1) + '字' if r['max'] else '以上'} | {r['件数']} | {r['acc']*100:.1f}% |" for r in T["信頼度"])
 doc = f"""# 校正
 
 ## 1. 目的
@@ -29,7 +36,7 @@ doc = f"""# 校正
 | 文章 | ABEJA CC-JA(https://registry.opendata.aws/abeja-cc-ja/)の `ppi_filtered/passed_common_crawl_<番号>.jsonl`。番号 0・4・9・12・17 は先頭 200,000,000 バイト、1・2・3・5・6・7・8・10・11・13・14・15・16・18 は先頭 2,000,000,000 バイト |
 | 計算 | MNT v1.0.0 の `public/core.js` |
 | 形態素解析 | sudachi-wasm333 1.0.4 と SudachiDict small 20260723(A単位) |
-| スクリプト | `tests/blog/fetch.py`(取り出し)、`blogkey.py`(ブログの区別)、`select.py`(選定)、`topic.py`(話題の近いブログ)、`run_lr.js`(測定)、`fit_lr.js`(当てはめと確かめ)、`build_calib.py`(`public/calib.js`)、`build_doc.py`(この文書) |
+| スクリプト | `tests/blog/fetch.py`(取り出し)、`blogkey.py`(ブログの区別)、`select.py`(選定)、`topic.py`(話題の近いブログ)、`run_lr.js`(測定)、`fit_lr.js`(当てはめと確かめ)、`fit_short.js`(短い文章の式)、`build_calib.py`(`public/calib.js`)、`build_doc.py`(この文書) |
 | 乱数 | 選定は Python の `random.Random(20261204)`。測定の条件は mulberry32(種は文字列 `blog<ブログ>` の FNV-1a ハッシュ) |
 
 ## 3. ブログの選定
@@ -97,18 +104,46 @@ doc = f"""# 校正
 |---|---|---|
 {rel}
 
-## 8. 基準群での近さ
+## 8. 短い文章
+
+基準か群の1本あたりの平均字数が300字未満のときは、別の式を使います。第5節の式は300字以上の組で当てはめたもので、300字未満の組にそのまま当てはめると、確率が端に寄りすぎます(この節の最後の表)。
+
+- 測定: 第3節で並べたブログのうち、第5節の式に使っていない開発用・検証用それぞれ1001〜1500番目のブログ(各500ブログ)で、字数の候補を50・100・150・200・300字として、ブログごとに32組を測りました。そのうち、基準か群の平均が300字未満の組(開発用{T['n']['dev']}組、検証用{T['n']['test']}組)を使います。別のブログは、話題の近い20ブログのうち、この500ブログに入るものから選びます。
+- 式: 第5節と同じ13の値で、字数を50〜300字に収め、150字を中心にしたもの(`lrXs`)です。開発用で当てはめて検証用で確かめ、開発用と検証用の全部で当てはめ直したものを使います。1本あたりの平均が50字未満の文章では、確率を出しません。
+
+| 値 | 開発用で当てはめた係数 | 使う係数(全部で当てはめ) |
+|---|---|---|
+{coefS}
+
+検証用の結果です(字数は、基準と群のうち合計字数の少ないほう)。
+
+{evs(T['検証用'])}
+
+{bins(T['当たり方'])}
+
+信頼度は、次の値を表示します。
+
+| 少ないほうの合計字数 | 組の数 | 信頼度 |
+|---|---|---|
+{relS}
+
+第5節の式を、この検証用にそのまま当てはめた場合の当たり方です。
+
+{bins(T['長い文章の式をそのまま使った場合の当たり方'])}
+
+## 9. 基準群での近さ
 
 結果画面で「基準群」を選んだときの数字([分析項目](analysis.md) 9.1)を、検証用のうち基準が3本以上の{N['件数']}組で確かめました(基準と群だけで距離を計算)。AUC は {N['AUC']:.3f}、平均は同じ書き手 {N['同じ書き手の平均']}%、別の書き手 {N['別の書き手の平均']}% でした。
 
-## 9. 限界
+## 10. 限界
 
 - 1つのブログに複数の書き手がいる場合や、別のブログを同じ人が書いている場合を区別していません。
 - 群の本数は3本、字数は3000字までしか測っていません。それより多い場合は、測った範囲の端の値として計算します。
+- 短い文章の式は、300字を超える側を300字として計算します。ブログと SNS の投稿のように、長さの大きく違う組は測っていません。
 - 模倣(別人が特定の書き手の文体をまねた文章)は測っていません。
 - HTML や Markdown の文章、ユーザー辞書を使った場合は測っていません。
 
-## 10. 再現の手順
+## 11. 再現の手順
 
 ```sh
 for n in 1 2 3 5 6 7 8 10 11 13 14 15 16 18; do
@@ -119,7 +154,9 @@ python3 tests/blog/select.py <番号 0・4・9・12・17 の先頭200MBのフォ
 python3 tests/blog/topic.py
 for s in dev test; do for i in 0 1; do PER=16 node tests/blog/run_lr.js $s $i 2 > tests/blog/lr_${{s}}_$i.jsonl; done; done
 node tests/blog/fit_lr.js > tests/blog/lr_summary.json
-python3 tests/blog/build_calib.py 2026-12-03
+for s in dev test; do for i in 0 1 2 3; do OFFB=1000 MAXB=1500 LENS=50,100,150,200,300 PER=32 node tests/blog/run_lr.js $s $i 4 > tests/blog/lrs_${{s}}_$i.jsonl; done; done
+node tests/blog/fit_short.js > tests/blog/lrs_summary.json
+python3 tests/blog/build_calib.py 2026-12-05
 python3 tests/blog/build_doc.py
 ```
 """

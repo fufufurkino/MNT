@@ -5,11 +5,11 @@
 const fs=require('fs'),path=require('path');process.env.MNT_CORPUS=process.env.MNT_CORPUS||path.join(__dirname,'empty.json')   // 青空文庫のコーパスは使わない;
 const {S,mk,score,ready}=require('../aozora/lib.js');
 const B=JSON.parse(fs.readFileSync(path.join(__dirname,'../../.cache/blog/blogs.json'),'utf8')),NEAR=JSON.parse(fs.readFileSync(path.join(__dirname,'../../.cache/blog/near.json'),'utf8'));
-const set=process.argv[2],shard=+process.argv[3],nsh=+process.argv[4],A=B.filter(b=>b.half===set).slice(0,+(process.env.MAXB||1000));   // 各側1000ブログまで(blogs.json は乱数で並べてある)
+const set=process.argv[2],shard=+process.argv[3],nsh=+process.argv[4],A=B.filter(b=>b.half===set).slice(+(process.env.OFFB||0),+(process.env.MAXB||1000));   // 各側1000ブログまで(blogs.json は乱数で並べてある)
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const shuf=(arr,r)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const NREF=[2,3,4,6],NGRP=[1,2,3],LENS=[300,600,1000,1500,2500],PER=+(process.env.PER||24);
+const NREF=[2,3,4,6],NGRP=[1,2,3],LENS=process.env.LENS?process.env.LENS.split(',').map(Number):[300,600,1000,1500,2500],PER=+(process.env.PER||24);
 // 字数 L で切る(文の途中で切らないよう、L を超えた最初の行末まで)。文書が L より短ければ全文
 const cut=(t,L)=>{let n=0,o=[];for(const l of t.split('\n')){o.push(l);n+=l.replace(/\s/g,'').length;if(n>=L)break}return o.join('\n')};
 // ブログの名前は記録せず、SHA-1 の先頭12桁だけを記録する
@@ -26,7 +26,7 @@ ready(()=>{
    let nr,ng,tries=0;do{nr=NREF[Math.floor(r()*NREF.length)];ng=NGRP[Math.floor(r()*NGRP.length)];tries++}while(nr+ng>nd&&tries<100);if(nr+ng>nd)continue;
    const LR=LENS[Math.floor(r()*LENS.length)],LG=LENS[Math.floor(r()*LENS.length)],pos=c%2===0;
    const ks=shuf([...Array(nd).keys()],r);let Y=X,kg;
-   if(pos)kg=ks.slice(nr,nr+ng);else{const cand=others.filter(y=>y.docs.length>=ng);Y=cand[Math.floor(r()*cand.length)];kg=shuf([...Array(Y.docs.length).keys()],r).slice(0,ng)}
+   if(pos)kg=ks.slice(nr,nr+ng);else{const cand=others.filter(y=>y.docs.length>=ng);if(!cand.length)continue;Y=cand[Math.floor(r()*cand.length)];kg=shuf([...Array(Y.docs.length).keys()],r).slice(0,ng)}
    const ref=ks.slice(0,nr).map(k=>mk(X.blog+'#'+k,cut(X.docs[k].text,LR))),tgt=kg.map(k=>mk(Y.blog+'#'+k,cut(Y.docs[k].text,LG)));
    const s=score(ref,tgt),aL=a=>a.reduce((t,x)=>t+S.norm(x.text).length,0)/a.length;
    console.log(JSON.stringify({X:hid(X.blog),Y:hid(Y.blog),pos,nr,ng,LR:Math.round(aL(ref)),LG:Math.round(aL(tgt)),kr:ks.slice(0,nr),kg,abs:s.abs,rel:s.rel,ratio:s.ratio,near:near(ref,tgt)}));

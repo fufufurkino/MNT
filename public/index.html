@@ -510,7 +510,7 @@ const bar=(label,sub,txt,w)=>`<div class="arow"><span class="t" title="${ESC(lab
 /* 群の数字: 校正データでは同一筆者の確率、基準群では類似度 */
 const mainOf=(L,k)=>{const r=L.R[k];if(k===L.bi)return UNIT==='cal'?(r.coh&&r.coh.p!=null?r.coh.p*100:null):null;if(UNIT==='cal')return r.s.p!=null?r.s.p*100:null;const m=L.NM[L.bi][k];return m?m.v:null};
 /* 信頼度: この字数で、同じ書き手かどうかを正しく判定できた割合(校正のブログで測ったもの) */
-const relOf=(L,a,b)=>{const t=g=>g.items.reduce((s,x)=>s+x.len,0);return Stylo.reliability(t(L.GL[a]),t(L.GL[b]))};
+const relOf=(L,a,b)=>{const t=g=>g.items.reduce((s,x)=>s+x.len,0),A=L.GL[a],B=L.GL[b];return Stylo.reliability(t(A),t(B),t(A)/A.items.length,t(B)/B.items.length)};
 const cohOf=r=>r.coh&&r.coh.p!=null?r.coh.p*100:null;
 function featHtml(F){if(!F)return '<span class="dim small">計算できません</span>';
  return window.MODERN.fams.filter(f=>F[f]).map(f=>{const x=F[f],its=(x.items||[]).filter(it=>it.p>=.9||it.p<=.1).sort((a,b)=>Math.abs(b.p-.5)-Math.abs(a.p-.5)).slice(0,8);
@@ -536,7 +536,6 @@ function redraw(){const L=LAST,open=[...document.querySelectorAll('#res details.
 $('#sumTxt').addEventListener('change',e=>{if(!LAST)return;if(e.target.name==='unit')UNIT=e.target.value;else if(e.target.name==='sort')SORT=e.target.value;else return;redraw()});
 function render(){const L=LAST;let W='';
  if(!Stylo.hasTokenizer())W+='<p class="warn">辞書が未読み込みです。品詞・語彙・拍の観点が入っていません。読み込み後に、もう一度分析してください。</p>';
- const short=L.GL.filter(g=>g.items.reduce((a,x)=>a+x.len,0)<1000).map(g=>gname(g));if(short.length)W+=`<p class="warn">1000字未満の群: ${short.map(ESC).join('、')}</p>`;
  $('#warn').innerHTML=W;
  $('#sumTxt').innerHTML=`<span class="small">基準: <label><input type="radio" name="unit" value="cal"${UNIT==='cal'?' checked':''}> 校正データ</label> <label><input type="radio" name="unit" value="ref"${UNIT==='ref'?' checked':''}> 基準群</label></span><br><span class="small">並び: <label><input type="radio" name="sort" value="score"${SORT==='score'?' checked':''}> 点数順</label> <label><input type="radio" name="sort" value="name"${SORT==='name'?' checked':''}> 名前順</label></span>`;
  redraw();
