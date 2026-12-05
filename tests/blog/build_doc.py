@@ -5,8 +5,9 @@ S = json.load(open(os.path.join(HERE, "lr_summary.json"), encoding="utf-8"))
 T = json.load(open(os.path.join(HERE, "lrs_summary.json"), encoding="utf-8"))
 f4 = lambda v: f"{v:.4f}"
 def evt(E):
-    rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 | 総合点だけの AUC |", "|---|---|---|---|---|---|"]
-    for k, v in E.items(): rows.append(f"| {k} | {v['件数']} | {v['AUC']:.3f} | {v['Cllr']:.3f} | {v['正解率']*100:.1f}% | {v['総合点だけのAUC']:.3f} |")
+    rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 | 感度 | 特異度 | 感度(90%以上) | 特異度(90%以上) | 総合点だけの AUC |", "|---|---|---|---|---|---|---|---|---|---|"]
+    pc = lambda x: f"{x*100:.1f}%"
+    for k, v in E.items(): rows.append(f"| {k} | {v['件数']} | {v['AUC']:.3f} | {v['Cllr']:.3f} | {pc(v['正解率'])} | {pc(v['感度'])} | {pc(v['特異度'])} | {pc(v['感度(90%以上)'])} | {pc(v['特異度(90%以上)'])} | {v['総合点だけのAUC']:.3f} |")
     return "\n".join(rows)
 def bins(B):
     rows = ["| 予測した確率 | 組の数 | 予測の平均(%) | 実際に同じ書き手(%) |", "|---|---|---|---|"]
@@ -16,8 +17,9 @@ coef = "\n".join(f"| {n} | {f4(a)} | {f4(b)} |" for n, a, b in zip(S["features"]
 rel = "\n".join(f"| {r['min']}字{'〜' + str(r['max'] - 1) + '字' if r['max'] else '以上'} | {r['件数']} | {r['acc']*100:.1f}% |" for r in S["信頼度"])
 N = S["基準群の近さ"]
 def evs(E):
-    rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 |", "|---|---|---|---|---|"]
-    for k, v in E.items(): rows.append(f"| {k} | {v['件数']} | {v['AUC']:.3f} | {v['Cllr']:.3f} | {v['正解率']*100:.1f}% |")
+    rows = ["| 条件 | 組の数 | AUC | Cllr | 正解率 | 感度 | 特異度 | 感度(90%以上) | 特異度(90%以上) |", "|---|---|---|---|---|---|---|---|---|"]
+    pc = lambda x: f"{x*100:.1f}%"
+    for k, v in E.items(): rows.append(f"| {k} | {v['件数']} | {v['AUC']:.3f} | {v['Cllr']:.3f} | {pc(v['正解率'])} | {pc(v['感度'])} | {pc(v['特異度'])} | {pc(v['感度(90%以上)'])} | {pc(v['特異度(90%以上)'])} |")
     return "\n".join(rows)
 coefS = "\n".join(f"| {n} | {f4(a)} | {f4(b)} |" for n, a, b in zip(S["features"], T["w_dev"], T["w_all"]))
 relS = "\n".join(f"| {r['min']}字{'〜' + str(r['max'] - 1) + '字' if r['max'] else '以上'} | {r['件数']} | {r['acc']*100:.1f}% |" for r in T["信頼度"])
@@ -76,7 +78,7 @@ doc = f"""# 校正
 
 ## 6. 結果
 
-開発用で当てはめた式を、検証用の16000組に当てはめました。Cllr は0に近いほど良く、1は何も分からない場合です。正解率は、確率50%を境に判定し、同じ書き手の組と別の書き手の組の正解率を平均したものです。「少ないほうの合計」は、基準と群のうち合計字数の少ないほうです。
+開発用で当てはめた式を、検証用の16000組に当てはめました。Cllr は0に近いほど良く、1は何も分からない場合です。感度は同じ書き手の組、特異度は別の書き手の組の正解率で、確率50%(右の2列は90%)を境に判定した値です。正解率は、50%で判定した感度と特異度の平均です。「少ないほうの合計」は、基準と群のうち合計字数の少ないほうです。
 
 {evt(S['検証用'])}
 

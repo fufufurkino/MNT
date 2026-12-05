@@ -24,7 +24,9 @@ const tot=r=>Math.min(r.nr*r.LR,r.ng*r.LG),EDGES=[300,600,null];
 const dev=load('dev'),test=load('test'),w=fit(dev),all=fit([...dev,...test]);
 const lrW=JSON.parse(fs.readFileSync(path.join(__dirname,'lr_summary.json'),'utf8')).w_all,llrL=r=>Math.max(-CAP,Math.min(CAP,S.lrX(r.abs,r.nr,r.ng,r.LR,r.LG).reduce((t,v,k)=>t+v*lrW[k],0)));
 const subsets={'測った条件すべて':r=>true,'少ないほうの合計が300字未満':r=>tot(r)<300,'300〜599字':r=>tot(r)>=300&&tot(r)<600,'600字以上':r=>tot(r)>=600};
-const ev=R=>Object.fromEntries(Object.entries(subsets).map(([k,f])=>{const Q=R.filter(f);return[k,{件数:Q.length,AUC:+auc(Q,r=>llr(w,r)).toFixed(3),Cllr:+cllr(Q,w).toFixed(3),正解率:+acc(Q,w).toFixed(3)}]}));
+// 感度・特異度: 確率 th を超えたら同じ書き手と判定したときの、同じ書き手の組・別の書き手の組の正解率
+const ss=(R,w,th)=>{const t=Math.log(th/(1-th)),P=R.filter(r=>r.pos),N=R.filter(r=>!r.pos);return[P.filter(r=>llr(w,r)>t).length/P.length,N.filter(r=>llr(w,r)<=t).length/N.length]};
+const ev=R=>Object.fromEntries(Object.entries(subsets).map(([k,f])=>{const Q=R.filter(f);return[k,{件数:Q.length,AUC:+auc(Q,r=>llr(w,r)).toFixed(3),Cllr:+cllr(Q,w).toFixed(3),正解率:+acc(Q,w).toFixed(3),感度:+ss(Q,w,.5)[0].toFixed(3),特異度:+ss(Q,w,.5)[1].toFixed(3),'感度(90%以上)':+ss(Q,w,.9)[0].toFixed(3),'特異度(90%以上)':+ss(Q,w,.9)[1].toFixed(3)}]}));
 let lo=0;const rel=EDGES.map(max=>{const Q=test.filter(r=>tot(r)>=lo&&(max==null||tot(r)<max)),o={min:lo,max,件数:Q.length,acc:+acc(Q,w).toFixed(3)};lo=max;return o});
 function binsL(R){const B=Array.from({length:10},()=>({n:0,pos:0,sp:0}));R.forEach(r=>{const p=1/(1+Math.exp(-llrL(r))),k=Math.min(9,Math.floor(p*10));B[k].n++;B[k].pos+=r.pos?1:0;B[k].sp+=p});
  return B.map((b,k)=>({予測:`${k*10}〜${k*10+10}%`,件数:b.n,予測の平均:b.n?+(100*b.sp/b.n).toFixed(1):null,実際に同じ書き手:b.n?+(100*b.pos/b.n).toFixed(1):null}))}

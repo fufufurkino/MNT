@@ -162,7 +162,7 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 </table>
 <p>尤度比の対数は ±8.189(尤度比 1/3600〜3600)に収めます。確率は、同じ書き手かどうかを五分五分とみなした場合の値です。</p>
 <h2>6. 結果</h2>
-<p>開発用で当てはめた式を、検証用の16000組に当てはめました。Cllr は0に近いほど良く、1は何も分からない場合です。正解率は、確率50%を境に判定し、同じ書き手の組と別の書き手の組の正解率を平均したものです。「少ないほうの合計」は、基準と群のうち合計字数の少ないほうです。</p>
+<p>開発用で当てはめた式を、検証用の16000組に当てはめました。Cllr は0に近いほど良く、1は何も分からない場合です。感度は同じ書き手の組、特異度は別の書き手の組の正解率で、確率50%(右の2列は90%)を境に判定した値です。正解率は、50%で判定した感度と特異度の平均です。「少ないほうの合計」は、基準と群のうち合計字数の少ないほうです。</p>
 <table>
 <thead>
 <tr>
@@ -171,6 +171,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <th>AUC</th>
 <th>Cllr</th>
 <th>正解率</th>
+<th>感度</th>
+<th>特異度</th>
+<th>感度(90%以上)</th>
+<th>特異度(90%以上)</th>
 <th>総合点だけの AUC</th>
 </tr>
 </thead>
@@ -181,6 +185,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.867</td>
 <td>0.659</td>
 <td>78.7%</td>
+<td>78.2%</td>
+<td>79.1%</td>
+<td>28.0%</td>
+<td>98.2%</td>
 <td>0.845</td>
 </tr>
 <tr>
@@ -189,6 +197,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.821</td>
 <td>0.752</td>
 <td>74.6%</td>
+<td>72.7%</td>
+<td>76.5%</td>
+<td>15.2%</td>
+<td>98.9%</td>
 <td>0.798</td>
 </tr>
 <tr>
@@ -197,6 +209,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.894</td>
 <td>0.594</td>
 <td>81.5%</td>
+<td>82.2%</td>
+<td>80.9%</td>
+<td>37.0%</td>
+<td>97.7%</td>
 <td>0.883</td>
 </tr>
 <tr>
@@ -205,6 +221,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.937</td>
 <td>0.464</td>
 <td>87.1%</td>
+<td>89.4%</td>
+<td>84.8%</td>
+<td>55.7%</td>
+<td>97.7%</td>
 <td>0.942</td>
 </tr>
 <tr>
@@ -213,6 +233,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.817</td>
 <td>0.758</td>
 <td>74.1%</td>
+<td>72.5%</td>
+<td>75.6%</td>
+<td>17.2%</td>
+<td>98.5%</td>
 <td>0.795</td>
 </tr>
 </tbody>
@@ -300,6 +324,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <th>AUC</th>
 <th>Cllr</th>
 <th>正解率</th>
+<th>感度</th>
+<th>特異度</th>
+<th>感度(90%以上)</th>
+<th>特異度(90%以上)</th>
 <th>総合点だけの AUC</th>
 </tr>
 </thead>
@@ -310,6 +338,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.851</td>
 <td>0.749</td>
 <td>73.4%</td>
+<td>57.4%</td>
+<td>89.3%</td>
+<td>14.1%</td>
+<td>99.3%</td>
 <td>0.845</td>
 </tr>
 <tr>
@@ -318,6 +350,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.798</td>
 <td>0.901</td>
 <td>66.3%</td>
+<td>40.2%</td>
+<td>92.4%</td>
+<td>2.0%</td>
+<td>99.9%</td>
 <td>0.798</td>
 </tr>
 <tr>
@@ -326,6 +362,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.886</td>
 <td>0.638</td>
 <td>78.5%</td>
+<td>69.9%</td>
+<td>87.1%</td>
+<td>21.7%</td>
+<td>99.0%</td>
 <td>0.883</td>
 </tr>
 <tr>
@@ -334,6 +374,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.938</td>
 <td>0.462</td>
 <td>86.9%</td>
+<td>89.4%</td>
+<td>84.3%</td>
+<td>52.0%</td>
+<td>97.5%</td>
 <td>0.942</td>
 </tr>
 <tr>
@@ -342,6 +386,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.788</td>
 <td>0.894</td>
 <td>66.7%</td>
+<td>43.5%</td>
+<td>89.9%</td>
+<td>7.0%</td>
+<td>99.5%</td>
 <td>0.795</td>
 </tr>
 </tbody>
@@ -427,6 +475,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <th>AUC</th>
 <th>Cllr</th>
 <th>正解率</th>
+<th>感度</th>
+<th>特異度</th>
+<th>感度(90%以上)</th>
+<th>特異度(90%以上)</th>
 <th>総合点だけの AUC</th>
 </tr>
 </thead>
@@ -437,6 +489,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.866</td>
 <td>0.683</td>
 <td>78.5%</td>
+<td>75.7%</td>
+<td>81.2%</td>
+<td>28.3%</td>
+<td>97.7%</td>
 <td>0.839</td>
 </tr>
 <tr>
@@ -445,6 +501,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.734</td>
 <td>0.987</td>
 <td>67.3%</td>
+<td>64.1%</td>
+<td>70.5%</td>
+<td>24.1%</td>
+<td>95.2%</td>
 <td>0.717</td>
 </tr>
 <tr>
@@ -453,6 +513,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.836</td>
 <td>0.749</td>
 <td>75.8%</td>
+<td>76.1%</td>
+<td>75.5%</td>
+<td>31.0%</td>
+<td>96.3%</td>
 <td>0.811</td>
 </tr>
 <tr>
@@ -461,6 +525,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.925</td>
 <td>0.528</td>
 <td>84.4%</td>
+<td>80.4%</td>
+<td>88.3%</td>
+<td>28.5%</td>
+<td>99.4%</td>
 <td>0.919</td>
 </tr>
 <tr>
@@ -469,6 +537,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.803</td>
 <td>0.795</td>
 <td>73.3%</td>
+<td>75.3%</td>
+<td>71.3%</td>
+<td>20.3%</td>
+<td>98.0%</td>
 <td>0.780</td>
 </tr>
 </tbody>
@@ -602,6 +674,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <th>AUC</th>
 <th>Cllr</th>
 <th>正解率</th>
+<th>感度</th>
+<th>特異度</th>
+<th>感度(90%以上)</th>
+<th>特異度(90%以上)</th>
 </tr>
 </thead>
 <tbody>
@@ -611,6 +687,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.749</td>
 <td>0.853</td>
 <td>68.1%</td>
+<td>67.0%</td>
+<td>69.3%</td>
+<td>2.5%</td>
+<td>99.8%</td>
 </tr>
 <tr>
 <td>少ないほうの合計が300字未満</td>
@@ -618,6 +698,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.700</td>
 <td>0.909</td>
 <td>64.5%</td>
+<td>61.9%</td>
+<td>67.2%</td>
+<td>1.0%</td>
+<td>99.9%</td>
 </tr>
 <tr>
 <td>300〜599字</td>
@@ -625,6 +709,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.807</td>
 <td>0.777</td>
 <td>73.3%</td>
+<td>74.2%</td>
+<td>72.4%</td>
+<td>4.7%</td>
+<td>99.8%</td>
 </tr>
 <tr>
 <td>600字以上</td>
@@ -632,6 +720,10 @@ a{color:#0a58ca}nav{font-size:.9rem;margin-bottom:1rem}nav a{margin-right:.9rem}
 <td>0.874</td>
 <td>0.656</td>
 <td>79.2%</td>
+<td>83.7%</td>
+<td>74.6%</td>
+<td>6.7%</td>
+<td>99.5%</td>
 </tr>
 </tbody>
 </table>

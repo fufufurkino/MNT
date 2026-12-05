@@ -27,7 +27,9 @@ const BL=path.join(__dirname),AZ=path.join(__dirname,'../aozora');
 const dev=load(BL,'dev'),test=load(BL,'test'),w=fit(dev),all=fit([...dev,...test]);
 const azTest=load(AZ,'test'),azW=require('./aozora_w.json')   // 青空文庫で当てはめた式(tests/aozora/fit_lr.js);
 const subsets={'測った条件すべて':r=>true,'少ないほうの合計が1000字未満':r=>tot(r)<1000,'1000〜2999字':r=>tot(r)>=1000&&tot(r)<3000,'3000字以上':r=>tot(r)>=3000,'群が1本':r=>r.ng===1};
-const ev=(R,w)=>Object.fromEntries(Object.entries(subsets).map(([k,f])=>{const Q=R.filter(f);return[k,{件数:Q.length,AUC:+auc(Q,r=>llr(w,r)).toFixed(3),Cllr:+cllr(Q,w).toFixed(3),正解率:+acc(Q,w).toFixed(3),総合点だけのAUC:+auc(Q,r=>r.abs).toFixed(3)}]}));
+// 感度・特異度: 確率 th を超えたら同じ書き手と判定したときの、同じ書き手の組・別の書き手の組の正解率
+const ss=(R,w,th)=>{const t=Math.log(th/(1-th)),P=R.filter(r=>r.pos),N=R.filter(r=>!r.pos);return[P.filter(r=>llr(w,r)>t).length/P.length,N.filter(r=>llr(w,r)<=t).length/N.length]};
+const ev=(R,w)=>Object.fromEntries(Object.entries(subsets).map(([k,f])=>{const Q=R.filter(f);return[k,{件数:Q.length,AUC:+auc(Q,r=>llr(w,r)).toFixed(3),Cllr:+cllr(Q,w).toFixed(3),正解率:+acc(Q,w).toFixed(3),感度:+ss(Q,w,.5)[0].toFixed(3),特異度:+ss(Q,w,.5)[1].toFixed(3),'感度(90%以上)':+ss(Q,w,.9)[0].toFixed(3),'特異度(90%以上)':+ss(Q,w,.9)[1].toFixed(3),総合点だけのAUC:+auc(Q,r=>r.abs).toFixed(3)}]}));
 let lo=0;const rel=EDGES.map(max=>{const Q=test.filter(r=>tot(r)>=lo&&(max==null||tot(r)<max)),o={min:lo,max,件数:Q.length,acc:+acc(Q,w).toFixed(3)};lo=max;return o});
 const nearQ=test.filter(r=>r.near!=null);
 console.log(JSON.stringify({n:{dev:dev.length,test:test.length,blogs:{dev:new Set(dev.map(r=>r.X)).size,test:new Set(test.map(r=>r.X)).size}},cap:CAP,
