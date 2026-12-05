@@ -234,7 +234,7 @@ async function loadResultZip(f){const files=await readZip(await f.arrayBuffer())
  return{all,groups,base:Math.max(0,(all.groups||[]).findIndex(g=>g.base)),ud}}
 async function addZip(f){let z;try{z=await loadResultZip(f)}catch(e){alert(e.message);return}
  const j0=z.groups[0];if((j0.fmtVer!==Stylo.FEATURE_FORMAT||j0.tokenizer!==Stylo.TOKENIZER)&&z.groups.every(g=>!g.articles.length||allUrl(g.articles))){
-  if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;if(z.all.備考&&!$('#amemo').value.trim())$('#amemo').value=z.all.備考;
+  if(z.ud)udOffer(z.ud,f.name);if(z.all.name&&!$('#aname').value.trim())$('#aname').value=z.all.name;if(z.all.備考&&!$('#amemo').value.trim())$('#amemo').value=z.all.備考;
   const empty=GS.filter(g=>!g.items.length),cache=new Map(),res=[];let baseO=null;
   for(const[i,g]of z.groups.entries()){if(!g.articles.length)continue;const o=empty.shift()||newGroup();if(i===z.base)baseO=o;setName(o,g.name);if(g.memo&&!o.memo){o.memo=g.memo;o.el.querySelector('.gmi').value=g.memo}res.push(await refetch(o,g.articles,cache))}
   if(baseO)setBase(baseO);marks();dirty();refetchMsg(res);return}
@@ -468,7 +468,7 @@ function compute(){
  Stylo.setExclude([]);const allI=arts,PF=Stylo.distances(allI.length>=2?allI:[allI[0],allI[0]]),FAMS=Stylo.FAMILIES.filter(f=>PF.feats[0][f]||(PF.afeats[0]&&PF.afeats[0][f])||(PF.efeats[0]&&PF.efeats[0][f]));
  const val=(i,f)=>PF.afeats[i]&&PF.afeats[i][f]?PF.afeats[i][f]:(f==='強調・装飾'?(PF.efeats[i]&&PF.efeats[i][f]):PF.feats[i][f]);
  Stylo.setExclude(Stylo.CONTENT);Stylo.setExcludeItems([]);
- LAST={GL,bi,R,arts,D,mr,grp,cross,base,PM,NM,allI,PF,FAMS,val,mixed,memo:$('#amemo').value.trim()};render();return true}
+ LAST={GL,bi,R,arts,D,mr,grp,cross,base,PM,NM,allI,PF,FAMS,val,mixed,memo:$('#amemo').value.trim(),ud:UD.map(x=>({...x}))};render();return true}
 
 /* ---------- 散布図・樹形図・ワードクラウド・共起ネットワーク ---------- */
 const PAL=['#d6402f','#1f77b4','#2a9d5c','#e08a00','#8a5bb5','#0a8f8f','#b0407a','#7a7a00'];
@@ -626,7 +626,7 @@ $('#dlj').onclick=async()=>{const L=LAST;if(!L)return;
   群どうしの基準との近さ:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,a===b||!L.NM[a][b]?null:rd(L.NM[a][b].v)]))})),
   群どうしの信頼度:L.GL.map((g,a)=>({群:g.name,...Object.fromEntries(L.GL.map((h,b)=>[h.name,a===b?null:rd(relOf(L,a,b))]))})),
   文章どうしの距離:{名前:L.mr.names,行列:L.D.map(r=>r.map(v=>rd(v/L.base)))}})]);
- if(UD.length)files.push(['userdict.json',J({app:'stylo-check',kind:'userdict',service:svc,words:UD})]);
+ if(L.ud.length)files.push(['userdict.json',J({app:'stylo-check',kind:'userdict',service:svc,words:L.ud})]);
  L.GL.forEach((g,k)=>{const r=L.R[k],isB=k===L.bi,q=r.s&&r.s.q,T=q&&q.trend;
   const nmk=L.NM[L.bi][k];files.push([dirs[k]+'/group.json',J({service:svc,名前:g.name,備考:g.memo,基準:isB,文章数:g.items.length,
    同一筆者の確率:isB?null:rd(r.s.p),尤度比:isB?null:rd(r.s.lr),基準との近さ:isB||!nmk?null:rd(nmk.v),信頼度:isB?null:rd(relOf(L,L.bi,k)),総合点:isB?null:rd(r.s.abs),内訳:q?Object.fromEntries(P3(q).map(([n,v])=>[n,rd(v)])):null,
@@ -646,6 +646,7 @@ function aiMd(L){const f=v=>v==null||!isFinite(v)?'':String(Math.round(v*1000)/1
  const o=['# MNT の結果','',`版: v${Stylo.VERSION} ・ 分析名: ${$('#aname').value.trim()||'(なし)'} ・ 基準: ${gname(L.GL[L.bi])}`+(L.mixed?' ・ 形式が混ざるため段落に関わる24項目を除外':''),'',...(L.memo?['備考: '+L.memo.replace(/\n/g,' '),'']:[])];
  o.push('## 群','',tb(['群','文章数','平均字数','同一筆者の確率','尤度比','基準との近さ','信頼度','総合点','近さ','傾向','類似度','群のまとまり','話題の類似','立場・評価の近さ','備考'],L.GL.map((g,k)=>{const r=L.R[k],b=k===L.bi,q=r.s&&r.s.q,P=Object.fromEntries(q?P3(q):[]),m=L.NM[L.bi][k];
   return[gname(g),g.items.length,Math.round(mean(g.items.map(x=>x.len))),b?'':f(r.s.p),b?'':f(r.s.lr),b||!m?'':f(m.v),b?'':f(relOf(L,L.bi,k)),b?'':f(r.s.abs),f(P['近さ']),f(P['傾向']),f(P['類似度']),r.coh?f(r.coh.p):'',r.stance?f(r.stance.sim):'',r.stance?f(r.stance.Tc):'',g.memo||'']})),'');
+ if(L.ud.length)o.push('## ユーザー辞書','',tb(['語','読み','品詞'],L.ud.map(x=>[x.w,x.r||'',x.p])),'');
  o.push('## 文章','',tb(['文章','群','冒頭10字','字数','文章別の同一筆者の確率','文章別の基準との近さ','備考'],L.GL.flatMap((g,k)=>L.grp[k].map((i,j)=>{const x=L.allI[i],r=L.R[k],s=r.per?r.per[j]:null,m=L.NM[L.bi][k];return[x.disp||x.name,gname(g),x.head,x.len,s?f(s.p):'',m?f(m.per[j]):'',x.memo||'']}))),'');
  if(L.GL.length>1)o.push('## 群どうしの同一筆者の確率(行が基準)','',tb(['',...L.GL.map(gname)],L.GL.map((g,a)=>[gname(g),...L.GL.map((h,b)=>f(L.PM[a][b]))])),'');
  L.GL.forEach((g,k)=>{const r=L.R[k],q=r.s&&r.s.q,T=q&&q.trend;o.push('## '+gname(g),'');
