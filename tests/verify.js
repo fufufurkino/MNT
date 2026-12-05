@@ -113,7 +113,7 @@ function main(withMorph) {
   console.log("簡易 単位数", n, "文体の観点数", dist.active.length);
   const hp = []; units.forEach((u, i) => units.forEach((v, j) => { if (i < j && u.t === v.t) hp.push([i, j]); }));
   const Wr = weightsRef(refS, hp), O = Wr.O;
-  const part = (D, lab) => { const cr = [], wd = [], wh = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (lab[units[i].t] !== lab[units[j].t]) cr.push(D[i][j]); else if (units[i].t !== units[j].t) wd.push(D[i][j]); else wh.push(D[i][j]); } const m = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null); return { cross: m(cr), wd: m(wd), wh: m(wh) }; };
+  const part = (D, lab) => { const cr = [], wd = [], wh = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (lab[units[i].t] !== lab[units[j].t]) cr.push(D[i][j]); else if (units[i].t !== units[j].t) { if (lab[units[i].t] === 0) wd.push(D[i][j]); } else wh.push(D[i][j]); } const m = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null); return { cross: m(cr), wd: m(wd), wh: m(wh) }; };
   const lab = {}; units.forEach((u) => (lab[u.t] = u.g));
   const P = part(O, lab), w = P.wd != null ? P.wd : P.wh, Rr = P.cross / w;
   ok("簡易 AB間", R.rows[0].cross, P.cross); ok("簡易 内側", R.rows[0].within, w); ok("簡易 差の指標R", R.rows[0].R, Rr);
@@ -135,7 +135,7 @@ function main(withMorph) {
     }
     if (ds.length) { num += Wr.Wt[f] * mn(ds); den += Wr.Wt[f]; }
   }
-  const obs = num / den, E0 = 0.798 * Math.sqrt(1 / Math.max(2, A.length) + 1 / Math.max(2, B.length)) * 1.15;
+  const obs = num / den, E0 = 0.798 * Math.sqrt(1 / A.length + 1 / B.length) * 1.15;
   ok("簡易 傾向 obs", R.trend.obs, obs); ok("簡易 傾向 E0", R.trend.E0, E0); ok("簡易 傾向の点数", R.trend.score, Math.min(100, (100 * E0) / Math.max(obs, 1e-9)));
   // 置換検定(6.5): 全割り当てを列挙
   const texts = [...new Set(units.map((u) => u.t))], nt = texts.length, nA = A.length; let ge = 0, m = 0; const nulls = [];

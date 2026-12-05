@@ -14,7 +14,7 @@
   let TK = null;  // 形態素解析の関数(テキスト → Sudachi の形態素の配列)。読み込めた場合のみ
   const cache = new Map();
   const FZF = new Map(), FZG = new Map();  // 保存済みの結果から復元した特徴量(本文を持たない記事用)
-  const VERSION = "2.0.0", FEATURE_FORMAT = 2;
+  const VERSION = "3.0.0", FEATURE_FORMAT = 2;
   // 形態素解析の解析器と辞書。変えると点数が変わるため、変えたときは版の1桁目を上げる(docs/release.md)
   const TOKENIZER = "Sudachi+SudachiDict-small-20260723";
 
@@ -1164,7 +1164,7 @@
       const cr = [], wd = [], wh = [];
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         const gi = lab[units[i].t], gj = lab[units[j].t];
-        if (gi !== gj) cr.push(D[i][j]); else if (units[i].t !== units[j].t) wd.push(D[i][j]); else wh.push(D[i][j]);
+        if (gi !== gj) cr.push(D[i][j]); else if (units[i].t !== units[j].t) { if (gi === 0) wd.push(D[i][j]); } else wh.push(D[i][j]);
       }
       return { cross: mean(cr), wd: mean(wd), wh: mean(wh), hasWd: wd.length > 0 };
     };
@@ -1218,7 +1218,7 @@
       }
       if (!famM.length) return null;
       const wsum = famM.reduce((a, x) => a + (FWT[x.fam] || 1), 0), obs = famM.reduce((a, x) => a + (FWT[x.fam] || 1) * x.m, 0) / wsum;
-      const nAe = Math.max(2, A.length), nBe = Math.max(2, B.length), E0 = 0.798 * Math.sqrt(1 / nAe + 1 / nBe) * 1.15;
+      const nAe = A.length, nBe = B.length, E0 = 0.798 * Math.sqrt(1 / nAe + 1 / nBe) * 1.15;
       rowsT.sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
       return { obs, E0, score: Math.min(100, (100 * E0) / Math.max(obs, 1e-9)), fams: famM.map((x) => ({ ...x, score: Math.min(100, (100 * E0) / Math.max(x.m, 1e-9)) })).sort((x, y) => x.score - y.score), top: rowsT.slice(0, 12), all: rowsT };
     })();
